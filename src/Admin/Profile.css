@@ -1,0 +1,669 @@
+/* ================================================================
+   Profile.css — GitHub-style Settings Layout
+   ================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* ── Root ── */
+.pf-root {
+  min-height: 100vh;
+  background: #f6f8fa;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #24292f;
+}
+
+/* ── Loading ── */
+.pf-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 16px;
+  color: #57606a;
+  font-size: 0.95rem;
+}
+
+.pf-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #e0e0e0;
+  border-top-color: #8B4513;
+  border-radius: 50%;
+  animation: pf-spin 0.8s linear infinite;
+}
+
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Top bar ── */
+.pf-topbar {
+  background: #fff;
+  border-bottom: 1px solid #d0d7de;
+  padding: 14px 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.pf-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: #57606a;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pf-back-btn:hover {
+  background: #f3f4f6;
+  color: #24292f;
+}
+
+.pf-back-btn .material-icons {
+  font-size: 18px;
+}
+
+.pf-topbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #24292f;
+}
+
+/* ── Layout ── */
+.pf-layout {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+/* ── Sidebar ── */
+.pf-sidebar {
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 12px;
+  overflow: hidden;
+  position: sticky;
+  top: 76px;
+}
+
+.pf-avatar-block {
+  padding: 28px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #d0d7de;
+  background: linear-gradient(135deg, #fdf6ee 0%, #fff 100%);
+}
+
+.pf-avatar-wrap {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  margin-bottom: 4px;
+}
+
+.pf-avatar-img {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #d0d7de;
+  display: block;
+}
+
+.pf-avatar-initials {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8B4513, #D4AC0D);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border: 3px solid #d0d7de;
+}
+
+.pf-avatar-edit-btn {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #24292f;
+  border: 2px solid #fff;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.pf-avatar-edit-btn:hover {
+  background: #8B4513;
+}
+
+.pf-avatar-edit-btn .material-icons {
+  font-size: 14px;
+}
+
+.pf-avatar-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.pf-avatar-error {
+  color: #cf222e;
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 0;
+}
+
+.pf-avatar-success {
+  color: #1a7f37;
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 0;
+}
+
+.pf-sidebar-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #24292f;
+  text-align: center;
+}
+
+.pf-sidebar-email {
+  font-size: 0.8rem;
+  color: #57606a;
+  text-align: center;
+  word-break: break-all;
+}
+
+.pf-role-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+.pf-role-admin {
+  background: rgba(139, 69, 19, 0.12);
+  color: #6d3008;
+  border: 1px solid rgba(139, 69, 19, 0.25);
+}
+
+.pf-role-user {
+  background: rgba(26, 127, 55, 0.1);
+  color: #1a7f37;
+  border: 1px solid rgba(26, 127, 55, 0.25);
+}
+
+/* ── Sidebar Nav ── */
+.pf-sidebar-nav {
+  padding: 12px 8px 16px;
+}
+
+.pf-nav-group-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #57606a;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 8px 12px 4px;
+}
+
+.pf-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #24292f;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+
+.pf-nav-item:hover {
+  background: #f3f4f6;
+}
+
+.pf-nav-item--active {
+  background: rgba(139, 69, 19, 0.1);
+  color: #8B4513;
+  font-weight: 600;
+}
+
+.pf-nav-item--active .pf-nav-icon {
+  color: #8B4513;
+}
+
+.pf-nav-icon {
+  font-size: 18px;
+  color: #57606a;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Main ── */
+.pf-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── Section ── */
+.pf-section {
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pf-section-header {
+  padding: 24px 28px 20px;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.pf-section-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #24292f;
+  margin: 0 0 6px 0;
+}
+
+.pf-section-desc {
+  font-size: 0.88rem;
+  color: #57606a;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Form ── */
+.pf-form {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pf-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pf-field--half {
+  max-width: 420px;
+}
+
+.pf-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #24292f;
+}
+
+.pf-required {
+  color: #cf222e;
+  margin-left: 2px;
+}
+
+.pf-hint {
+  font-size: 0.78rem;
+  color: #57606a;
+  line-height: 1.4;
+}
+
+/* ── Input ── */
+.pf-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pf-input {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: #24292f;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.pf-input:focus {
+  border-color: #8B4513;
+  box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.12);
+}
+
+.pf-input-readonly {
+  background: #f6f8fa;
+  color: #57606a;
+  cursor: not-allowed;
+}
+
+.pf-input-error {
+  border-color: #cf222e !important;
+  box-shadow: 0 0 0 3px rgba(207, 34, 46, 0.1) !important;
+}
+
+.pf-input-ok {
+  border-color: #1a7f37 !important;
+  box-shadow: 0 0 0 3px rgba(26, 127, 55, 0.1) !important;
+}
+
+/* Prefix addon (@) */
+.pf-input-prefix .pf-input-addon {
+  position: absolute;
+  left: 12px;
+  font-size: 0.9rem;
+  color: #57606a;
+  font-weight: 500;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pf-input-has-addon {
+  padding-left: 26px;
+}
+
+/* Eye toggle */
+.pf-input-password {
+  position: relative;
+}
+
+.pf-input-has-eye {
+  padding-right: 42px;
+}
+
+.pf-eye-btn {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #57606a;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+}
+
+.pf-eye-btn:hover {
+  color: #24292f;
+}
+
+.pf-eye-btn .material-icons {
+  font-size: 18px;
+}
+
+/* ── Alerts ── */
+.pf-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.pf-alert .material-icons {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.pf-alert-success {
+  background: #dafbe1;
+  color: #116329;
+  border: 1px solid #aceebb;
+}
+
+.pf-alert-error {
+  background: #fff0f0;
+  color: #a40e26;
+  border: 1px solid #ffc1c8;
+}
+
+/* ── Field feedback ── */
+.pf-field-error {
+  font-size: 0.8rem;
+  color: #cf222e;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pf-field-ok {
+  font-size: 0.8rem;
+  color: #1a7f37;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+}
+
+/* ── Password strength ── */
+.pf-strength {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.pf-strength-bar {
+  flex: 1;
+  height: 5px;
+  background: #d0d7de;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.pf-strength-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.pf-strength-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-width: 48px;
+  text-align: right;
+}
+
+/* ── Password checklist ── */
+.pf-pw-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.pf-pw-rule {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  color: #57606a;
+  transition: color 0.2s;
+}
+
+.pf-pw-rule--ok {
+  color: #1a7f37;
+}
+
+.pf-pw-rule-icon {
+  font-size: 15px !important;
+  width: 15px !important;
+  height: 15px !important;
+}
+
+.pf-pw-divider {
+  height: 1px;
+  background: #d0d7de;
+  margin: 4px 0;
+}
+
+/* ── Buttons ── */
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.pf-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pf-btn-primary {
+  background: #8B4513;
+  color: #fff;
+  border-color: #7a3b0e;
+}
+
+.pf-btn-primary:hover:not(:disabled) {
+  background: #7a3b0e;
+  box-shadow: 0 2px 8px rgba(139, 69, 19, 0.3);
+}
+
+.pf-btn-ghost {
+  background: #f6f8fa;
+  color: #24292f;
+  border-color: #d0d7de;
+}
+
+.pf-btn-ghost:hover:not(:disabled) {
+  background: #eef1f4;
+  border-color: #b0b8c1;
+}
+
+.pf-btn-sm {
+  padding: 6px 14px;
+  font-size: 0.82rem;
+}
+
+.pf-btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pf-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.pf-btn-ghost .pf-btn-spinner {
+  border-color: rgba(0, 0, 0, 0.15);
+  border-top-color: #24292f;
+}
+
+/* ── Form footer ── */
+.pf-form-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #d0d7de;
+  margin-top: 4px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .pf-layout {
+    grid-template-columns: 1fr;
+    padding: 20px 16px;
+    gap: 20px;
+  }
+
+  .pf-sidebar {
+    position: static;
+  }
+
+  .pf-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-field--half {
+    max-width: 100%;
+  }
+
+  .pf-topbar {
+    padding: 12px 16px;
+  }
+
+  .pf-section-header,
+  .pf-form {
+    padding: 18px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pf-form-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pf-btn {
+    justify-content: center;
+  }
+}

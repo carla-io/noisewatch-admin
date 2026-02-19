@@ -1,0 +1,760 @@
+import React, { useState, useEffect } from 'react';
+import './Export.css';
+import CustomDrawer from './CustomDrawer';
+import { useNavigate } from 'react-router-dom';
+import * as XLSX from 'xlsx';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+const Export = () => {
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [exportType, setExportType] = useState('reports');
+  const [period, setPeriod] = useState('weekly');
+  const [customDateRange, setCustomDateRange] = useState({
+    start: new Date(new Date().setDate(new Date().getDate() - 7)),
+    end: new Date()
+  });
+  const [showCustomDate, setShowCustomDate] = useState(false);
+  const [data, setData] = useState(null);
+  const [previewData, setPreviewData] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [fetchError, setFetchError] = useState(null);
+  const [exportFormat, setExportFormat] = useState('pdf');
+  const [exportLoading, setExportLoading] = useState(false);
+  const [adminName, setAdminName] = useState('');
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const [users, setUsers] = useState([]);
+
+  const navigate = useNavigate();
+  const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://backend-noisewatch.onrender.com';
+
+  // Period options
+  const periods = [
+    { id: 'daily', label: 'Daily' },
+    { id: 'weekly', label: 'Weekly' },
+    { id: 'monthly', label: 'Monthly' },
+    { id: 'yearly', label: 'Yearly' },
+    { id: 'custom', label: 'Custom Range' }
+  ];
+
+  useEffect(() => {
+    const storedAdmin = localStorage.getItem('adminName') || 'Administrator';
+    setAdminName(storedAdmin);
+
+    const clockInterval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    fetchAllUsers();
+    fetchDataPreview();
+
+    return () => clearInterval(clockInterval);
+  }, []);
+
+  useEffect(() => {
+    if (period !== 'custom') {
+      fetchDataPreview();
+    }
+  }, [period, exportType]);
+
+  const fetchAllUsers = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/user/getAll`);
+      if (response.ok) {
+        const result = await response.json();
+        setUsers(result.users || []);
+      }
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    }
+  };
+
+  const getUsernameFromId = (userId) => {
+    if (!userId) return 'Unknown User';
+    const user = users.find(u => u._id === userId);
+    return user ? user.username : 'Unknown User';
+  };
+
+  const getLocationString = (location) => {
+    if (!location) return 'N/A';
+    
+    if (typeof location === 'string') return location;
+    
+    if (location.address) {
+      if (typeof location.address === 'string') return location.address;
+      if (typeof location.address === 'object') {
+        return location.address.formattedAddress || 
+               location.address.street || 
+               location.address.city || 
+               JSON.stringify(location.address);
+      }
+    }
+    
+    if (location.formattedAddress) return location.formattedAddress;
+    if (location.name) return location.name;
+    if (location.city && location.street) return `${location.street}, ${location.city}`;
+    if (location.city) return location.city;
+    
+    if (location.latitude && location.longitude) {
+      return `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`;
+    }
+    
+    return 'Unknown location';
+  };
+
+  const fetchDataPreview = async () => {
+    try {
+      setLoading(true);
+      setFetchError(null);
+
+      let url = '';
+      if (exportType === 'reports') {
+        url = `${API_BASE_URL}/reports/get-report`;
+      } else {
+        url = `${API_BASE_URL}/user/getAll`;
+      }
+
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Failed to fetch data');
+
+      const result = await response.json();
+      
+      let dataArray = [];
+      if (exportType === 'reports') {
+        dataArray = result || [];
+      } else {
+        dataArray = result.users || [];
+      }
+
+      if (period !== 'custom') {
+        dataArray = filterDataByPeriod(dataArray, period);
+      }
+
+      setPreviewData(dataArray.slice(0, 5));
+      setTotalCount(dataArray.length);
+      setData(dataArray);
+
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      setFetchError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filterDataByPeriod = (dataArray, periodType) => {
+    const now = new Date();
+    const startDate = new Date();
+
+    switch (periodType) {
+      case 'daily':
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case 'weekly':
+        startDate.setDate(now.getDate() - 7);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case 'monthly':
+        startDate.setMonth(now.getMonth() - 1);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case 'yearly':
+        startDate.setFullYear(now.getFullYear() - 1);
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      default:
+        return dataArray;
+    }
+
+    return dataArray.filter(item => {
+      const itemDate = new Date(item.createdAt || item.createdAt);
+      return itemDate >= startDate;
+    });
+  };
+
+  const fetchCustomData = async () => {
+    try {
+      setLoading(true);
+      setFetchError(null);
+
+      let url = '';
+      if (exportType === 'reports') {
+        url = `${API_BASE_URL}/reports/get-report`;
+      } else {
+        url = `${API_BASE_URL}/user/getAll`;
+      }
+
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Failed to fetch data');
+
+      const result = await response.json();
+      
+      let dataArray = [];
+      if (exportType === 'reports') {
+        dataArray = result || [];
+      } else {
+        dataArray = result.users || [];
+      }
+
+      const filtered = dataArray.filter(item => {
+        const itemDate = new Date(item.createdAt || item.createdAt);
+        return itemDate >= customDateRange.start && itemDate <= customDateRange.end;
+      });
+
+      setPreviewData(filtered.slice(0, 5));
+      setTotalCount(filtered.length);
+      setData(filtered);
+
+    } catch (error) {
+      console.error('Error fetching custom data:', error);
+      setFetchError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePeriodChange = (periodId) => {
+    setPeriod(periodId);
+    setShowCustomDate(periodId === 'custom');
+    if (periodId !== 'custom') {
+      fetchDataPreview();
+    }
+  };
+
+  const handleCustomDateChange = (type, value) => {
+    setCustomDateRange(prev => ({
+      ...prev,
+      [type]: new Date(value)
+    }));
+  };
+
+  const applyCustomFilter = () => {
+    fetchCustomData();
+  };
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const formatDateShort = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  const getPeriodLabel = () => {
+    if (period === 'custom') {
+      return `${customDateRange.start.toLocaleDateString()} to ${customDateRange.end.toLocaleDateString()}`;
+    }
+    return periods.find(p => p.id === period)?.label || 'Weekly';
+  };
+
+  // Export to Excel
+  const exportToExcel = () => {
+    try {
+      setExportLoading(true);
+
+      let worksheetData = [];
+      let fileName = '';
+
+      if (exportType === 'reports') {
+        worksheetData = data.map(report => ({
+          'Report ID': report._id,
+          'Reported By': getUsernameFromId(report.userId),
+          'Reason': report.reason || 'N/A',
+          'Noise Level': report.noiseLevel?.toUpperCase() || 'N/A',
+          'Status': report.status || 'N/A',
+          'Location': getLocationString(report.location),
+          'Media Type': report.mediaType || 'N/A',
+          'Consecutive Days': report.consecutiveDays || 1,
+          'Created At': formatDate(report.createdAt),
+        }));
+        fileName = `noise_reports_${period}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      } else {
+        worksheetData = data.map(user => ({
+          'User ID': user._id,
+          'Username': user.username || 'N/A',
+          'Email': user.email || 'N/A',
+          'User Type': user.userType || 'user',
+          'Verified': user.isVerified ? 'Yes' : 'No',
+          'Created At': formatDate(user.createdAt),
+          'Updated At': formatDate(user.updatedAt)
+        }));
+        fileName = `users_${period}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Data');
+
+      // Auto-size columns
+      const maxWidth = 30;
+      const wscols = [];
+      for (let i = 0; i < Object.keys(worksheetData[0] || {}).length; i++) {
+        wscols.push({ wch: maxWidth });
+      }
+      worksheet['!cols'] = wscols;
+
+      XLSX.writeFile(workbook, fileName);
+
+    } catch (error) {
+      console.error('Error exporting to Excel:', error);
+      alert('Failed to export to Excel. Please try again.');
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  // Export to PDF
+  const exportToPDF = () => {
+    try {
+      setExportLoading(true);
+
+      // Create PDF document
+      const doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      
+      // Add title
+      doc.setFontSize(20);
+      doc.setTextColor(62, 44, 35);
+      doc.text('NOISEWATCH', pageWidth / 2, 15, { align: 'center' });
+      
+      doc.setFontSize(14);
+      doc.setTextColor(211, 84, 0);
+      const title = exportType === 'reports' ? 'Noise Reports Export' : 'Users Export';
+      doc.text(title, pageWidth / 2, 22, { align: 'center' });
+
+      // Add metadata
+      doc.setFontSize(9);
+      doc.setTextColor(93, 74, 54);
+      doc.text(`Generated by: ${adminName}`, 14, 30);
+      doc.text(`Date: ${new Date().toLocaleString()}`, 14, 35);
+      doc.text(`Period: ${getPeriodLabel()}`, 14, 40);
+      doc.text(`Total Records: ${totalCount}`, 14, 45);
+
+      // Prepare table data
+      let tableHeaders = [];
+      let tableBody = [];
+
+      if (exportType === 'reports') {
+        tableHeaders = [['ID', 'Reported By', 'Reason', 'Level', 'Status', 'Location', 'Date']];
+        
+        tableBody = data.slice(0, 100).map(report => [
+          report._id.slice(-6),
+          getUsernameFromId(report.userId),
+          (report.reason || 'N/A').substring(0, 20),
+          report.noiseLevel?.toUpperCase() || 'N/A',
+          report.status || 'N/A',
+          getLocationString(report.location).substring(0, 25),
+          formatDateShort(report.createdAt)
+        ]);
+      } else {
+        tableHeaders = [['Username', 'Email', 'Type', 'Verified', 'Joined']];
+        
+        tableBody = data.slice(0, 100).map(user => [
+          user.username || 'N/A',
+          (user.email || 'N/A').substring(0, 20),
+          user.userType || 'user',
+          user.isVerified ? 'Yes' : 'No',
+          formatDateShort(user.createdAt)
+        ]);
+      }
+
+      // Generate table using autoTable
+      autoTable(doc, {
+        head: tableHeaders,
+        body: tableBody,
+        startY: 50,
+        theme: 'striped',
+        headStyles: {
+          fillColor: [211, 84, 0],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8,
+          halign: 'center'
+        },
+        alternateRowStyles: {
+          fillColor: [253, 245, 230]
+        },
+        styles: {
+          fontSize: 7,
+          cellPadding: 2,
+          textColor: [62, 44, 35],
+          lineColor: [211, 84, 0],
+          lineWidth: 0.1
+        },
+        margin: { left: 10, right: 10 },
+        didDrawPage: (data) => {
+          // Add footer on each page
+          const pageCount = doc.internal.getNumberOfPages();
+          for (let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFontSize(7);
+            doc.setTextColor(139, 115, 85);
+            doc.text(
+              `Generated by NOISEWATCH Export System - Page ${i} of ${pageCount}`,
+              pageWidth / 2,
+              doc.internal.pageSize.getHeight() - 8,
+              { align: 'center' }
+            );
+          }
+        }
+      });
+
+      // Save PDF
+      const fileName = `${exportType}_${period}_${new Date().toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+      
+      alert('PDF exported successfully!');
+
+    } catch (error) {
+      console.error('PDF Export Error:', error);
+      alert(`Failed to export to PDF: ${error.message}`);
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const handleExport = () => {
+    if (!data || data.length === 0) {
+      alert('No data to export');
+      return;
+    }
+
+    if (exportFormat === 'excel') {
+      exportToExcel();
+    } else {
+      exportToPDF();
+    }
+  };
+
+  const openDrawer = () => setDrawerVisible(true);
+  const closeDrawer = () => setDrawerVisible(false);
+
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to logout?')) {
+      localStorage.clear();
+      window.location.href = '/login';
+    }
+  };
+
+  const formatTime = (date) => {
+    return date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+  };
+
+  const formatFullDate = (date) => {
+    return date.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  return (
+    <div className="export-reports-container">
+      {/* Header */}
+      <div className="export-reports-header">
+        <div className="header-gradient">
+          <div className="header-content">
+            <div className="header-top">
+              <div className="header-left">
+                <button onClick={openDrawer} className="header-button">
+                  <span className="material-icons">menu</span>
+                </button>
+                <div className="header-welcome">
+                  <span className="welcome-text">Welcome back,</span>
+                  <span className="admin-name">{adminName}</span>
+                </div>
+                <div className="real-time-clock">
+                  <span className="material-icons">schedule</span>
+                  <span>{formatTime(currentTime)}</span>
+                </div>
+              </div>
+              <div className="header-right">
+                <button onClick={handleLogout} className="header-button">
+                  <span className="material-icons">logout</span>
+                </button>
+              </div>
+            </div>
+            <div className="header-title">
+              <h1>📤 Export Reports</h1>
+              <div className="header-subtitle">
+                Export noise reports and user data | {formatFullDate(currentTime)}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="export-content">
+        <div className="export-card">
+          <div className="export-card-header">
+            <h2 className="export-card-title">
+              <span className="material-icons">download</span>
+              Export Options
+            </h2>
+          </div>
+
+          <div className="export-card-body">
+            {/* Export Type Selector */}
+            <div className="export-section">
+              <label className="export-label">Data Type</label>
+              <div className="export-type-buttons">
+                <button
+                  className={`export-type-button ${exportType === 'reports' ? 'active' : ''}`}
+                  onClick={() => setExportType('reports')}
+                >
+                  <span className="material-icons">description</span>
+                  <span>Noise Reports</span>
+                </button>
+                <button
+                  className={`export-type-button ${exportType === 'users' ? 'active' : ''}`}
+                  onClick={() => setExportType('users')}
+                >
+                  <span className="material-icons">people</span>
+                  <span>Users</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Period Selector */}
+            <div className="export-section">
+              <label className="export-label">Time Period</label>
+              <div className="period-buttons">
+                {periods.map((p) => (
+                  <button
+                    key={p.id}
+                    className={`period-button ${period === p.id ? 'active' : ''}`}
+                    onClick={() => handlePeriodChange(p.id)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom Date Range */}
+              {showCustomDate && (
+                <div className="custom-date-range">
+                  <div className="date-input-group">
+                    <label>Start Date</label>
+                    <input
+                      type="datetime-local"
+                      value={customDateRange.start.toISOString().slice(0, 16)}
+                      onChange={(e) => handleCustomDateChange('start', e.target.value)}
+                      className="date-input"
+                    />
+                  </div>
+                  <div className="date-input-group">
+                    <label>End Date</label>
+                    <input
+                      type="datetime-local"
+                      value={customDateRange.end.toISOString().slice(0, 16)}
+                      onChange={(e) => handleCustomDateChange('end', e.target.value)}
+                      className="date-input"
+                    />
+                  </div>
+                  <button
+                    className="apply-filter-button"
+                    onClick={applyCustomFilter}
+                    disabled={loading}
+                  >
+                    <span className="material-icons">filter_alt</span>
+                    Apply Filter
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Export Format Selector */}
+            <div className="export-section">
+              <label className="export-label">Export Format</label>
+              <div className="format-buttons">
+                <button
+                  className={`format-button ${exportFormat === 'pdf' ? 'active' : ''}`}
+                  onClick={() => setExportFormat('pdf')}
+                >
+                  <span className="format-icon">📄</span>
+                  <span>PDF</span>
+                </button>
+                <button
+                  className={`format-button ${exportFormat === 'excel' ? 'active' : ''}`}
+                  onClick={() => setExportFormat('excel')}
+                >
+                  <span className="format-icon">📊</span>
+                  <span>Excel</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Export Button */}
+            <div className="export-action">
+              <button
+                className="export-button"
+                onClick={handleExport}
+                disabled={exportLoading || loading || !data || data.length === 0}
+              >
+                {exportLoading ? (
+                  <>
+                    <div className="loading-spinner small"></div>
+                    <span>Exporting...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="material-icons">download</span>
+                    <span>Export {exportType === 'reports' ? 'Reports' : 'Users'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Preview Card */}
+        <div className="preview-card">
+          <div className="preview-card-header">
+            <h2 className="preview-card-title">
+              <span className="material-icons">preview</span>
+              Data Preview
+            </h2>
+            <div className="preview-stats">
+              <span className="preview-count">{totalCount} total records</span>
+              <span className="preview-period">{getPeriodLabel()}</span>
+            </div>
+          </div>
+
+          <div className="preview-card-body">
+            {loading ? (
+              <div className="preview-loading">
+                <div className="loading-spinner"></div>
+                <p>Loading data...</p>
+              </div>
+            ) : fetchError ? (
+              <div className="preview-error">
+                <span className="material-icons">error</span>
+                <p>{fetchError}</p>
+              </div>
+            ) : previewData.length === 0 ? (
+              <div className="preview-empty">
+                <span className="material-icons">info</span>
+                <h3>No Data Found</h3>
+                <p>No records available for the selected period</p>
+              </div>
+            ) : (
+              <>
+                <div className="preview-table-container">
+                  <table className="preview-table">
+                    <thead>
+                      <tr>
+                        {exportType === 'reports' ? (
+                          <>
+                            <th>ID</th>
+                            <th>Reported By</th>
+                            <th>Reason</th>
+                            <th>Noise Level</th>
+                            <th>Status</th>
+                            <th>Location</th>
+                            <th>Date</th>
+                          </>
+                        ) : (
+                          <>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Type</th>
+                            <th>Verified</th>
+                            <th>Joined</th>
+                          </>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {previewData.map((item, index) => (
+                        <tr key={item._id || index}>
+                          {exportType === 'reports' ? (
+                            <>
+                              <td>{item._id?.slice(-6) || 'N/A'}</td>
+                              <td>{getUsernameFromId(item.userId)}</td>
+                              <td>{item.reason || 'N/A'}</td>
+                              <td>
+                                <span className={`noise-badge ${item.noiseLevel || 'unknown'}`}>
+                                  {item.noiseLevel?.toUpperCase() || 'N/A'}
+                                </span>
+                              </td>
+                              <td>
+                                <span className={`status-badge ${item.status || 'pending'}`}>
+                                  {item.status || 'pending'}
+                                </span>
+                              </td>
+                              <td>{getLocationString(item.location).substring(0, 20)}...</td>
+                              <td>{formatDateShort(item.createdAt)}</td>
+                            </>
+                          ) : (
+                            <>
+                              <td>{item.username || 'N/A'}</td>
+                              <td>{item.email || 'N/A'}</td>
+                              <td>
+                                <span className={`user-type-badge ${item.userType || 'user'}`}>
+                                  {item.userType || 'user'}
+                                </span>
+                              </td>
+                              <td>
+                                <span className={`verified-badge ${item.isVerified ? 'verified' : 'unverified'}`}>
+                                  {item.isVerified ? 'Yes' : 'No'}
+                                </span>
+                              </td>
+                              <td>{formatDateShort(item.createdAt)}</td>
+                            </>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {previewData.length < totalCount && (
+                  <div className="preview-footer">
+                    <p>Showing {previewData.length} of {totalCount} records</p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Custom Drawer */}
+      {drawerVisible && (
+        <div className="modal-container">
+          <div className="overlay" onClick={closeDrawer}></div>
+          <div className="drawer-container">
+            <CustomDrawer onClose={closeDrawer} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Export;
