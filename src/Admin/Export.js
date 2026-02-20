@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './Export.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 const Export = () => {
+  const navigate = useNavigate();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [exportType, setExportType] = useState('reports');
@@ -26,7 +27,6 @@ const Export = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [users, setUsers] = useState([]);
 
-  const navigate = useNavigate();
   const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://backend-noisewatch.onrender.com';
 
   // Period options
@@ -38,29 +38,24 @@ const Export = () => {
     { id: 'custom', label: 'Custom Range' }
   ];
 
-  useEffect(() => {
-    const storedAdmin = localStorage.getItem('adminName') || 'Administrator';
-    setAdminName(storedAdmin);
+  // ✅ MOVE ALL useCallback FUNCTIONS TO THE TOP, BEFORE THE useEffect HOOKS
 
-    const clockInterval = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-
-    fetchAllUsers();
-    fetchDataPreview();
-
-    return () => clearInterval(clockInterval);
-  }, []);
-
-  useEffect(() => {
-    if (period !== 'custom') {
-      fetchDataPreview();
-    }
-  }, [period, exportType]);
-
-  const fetchAllUsers = async () => {
+  const fetchAllUsers = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/user/getAll`);
+      const token = localStorage.getItem('userToken');
+      const response = await fetch(`${API_BASE_URL}/user/getAll`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.status === 401) {
+        localStorage.clear();
+        navigate('/login', { replace: true });
+        return;
+      }
+
       if (response.ok) {
         const result = await response.json();
         setUsers(result.users || []);
@@ -68,80 +63,7 @@ const Export = () => {
     } catch (error) {
       console.error('Error fetching users:', error);
     }
-  };
-
-  const getUsernameFromId = (userId) => {
-    if (!userId) return 'Unknown User';
-    const user = users.find(u => u._id === userId);
-    return user ? user.username : 'Unknown User';
-  };
-
-  const getLocationString = (location) => {
-    if (!location) return 'N/A';
-    
-    if (typeof location === 'string') return location;
-    
-    if (location.address) {
-      if (typeof location.address === 'string') return location.address;
-      if (typeof location.address === 'object') {
-        return location.address.formattedAddress || 
-               location.address.street || 
-               location.address.city || 
-               JSON.stringify(location.address);
-      }
-    }
-    
-    if (location.formattedAddress) return location.formattedAddress;
-    if (location.name) return location.name;
-    if (location.city && location.street) return `${location.street}, ${location.city}`;
-    if (location.city) return location.city;
-    
-    if (location.latitude && location.longitude) {
-      return `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`;
-    }
-    
-    return 'Unknown location';
-  };
-
-  const fetchDataPreview = async () => {
-    try {
-      setLoading(true);
-      setFetchError(null);
-
-      let url = '';
-      if (exportType === 'reports') {
-        url = `${API_BASE_URL}/reports/get-report`;
-      } else {
-        url = `${API_BASE_URL}/user/getAll`;
-      }
-
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Failed to fetch data');
-
-      const result = await response.json();
-      
-      let dataArray = [];
-      if (exportType === 'reports') {
-        dataArray = result || [];
-      } else {
-        dataArray = result.users || [];
-      }
-
-      if (period !== 'custom') {
-        dataArray = filterDataByPeriod(dataArray, period);
-      }
-
-      setPreviewData(dataArray.slice(0, 5));
-      setTotalCount(dataArray.length);
-      setData(dataArray);
-
-    } catch (error) {
-      console.error('Error fetching data:', error);
-      setFetchError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [navigate, API_BASE_URL]);
 
   const filterDataByPeriod = (dataArray, periodType) => {
     const now = new Date();
@@ -173,10 +95,17 @@ const Export = () => {
     });
   };
 
-  const fetchCustomData = async () => {
+  const fetchDataPreview = useCallback(async () => {
     try {
       setLoading(true);
       setFetchError(null);
+
+      const token = localStorage.getItem('userToken');
+
+      if (!token) {
+        navigate('/login', { replace: true });
+        return;
+      }
 
       let url = '';
       if (exportType === 'reports') {
@@ -185,11 +114,159 @@ const Export = () => {
         url = `${API_BASE_URL}/user/getAll`;
       }
 
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.status === 401) {
+        localStorage.clear();
+        navigate('/login', { replace: true });
+        return;
+      }
+
       if (!response.ok) throw new Error('Failed to fetch data');
 
       const result = await response.json();
+
+      let dataArray = [];
+      if (exportType === 'reports') {
+        dataArray = result || [];
+      } else {
+        dataArray = result.users || [];
+      }
+
+      if (period !== 'custom') {
+        dataArray = filterDataByPeriod(dataArray, period);
+      }
+
+      setPreviewData(dataArray.slice(0, 5));
+      setTotalCount(dataArray.length);
+      setData(dataArray);
+
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      setFetchError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [navigate, exportType, period, API_BASE_URL]);
+
+  // ✅ NOW THE useEffect HOOKS THAT USE THESE FUNCTIONS
+
+  // Authentication check
+  useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userToken = localStorage.getItem('userToken');
+    const userType = localStorage.getItem('userType');
+
+    if (!isAuthenticated || !userToken || userType !== 'admin') {
+      // Clear any invalid data
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
       
+      // Redirect to login
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
+
+  // Initial data fetch
+  useEffect(() => {
+    const storedAdmin = localStorage.getItem('adminName') || 'Administrator';
+    setAdminName(storedAdmin);
+
+    const clockInterval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    fetchAllUsers();
+    fetchDataPreview();
+
+    return () => clearInterval(clockInterval);
+  }, [fetchAllUsers, fetchDataPreview]); // These are now defined above
+
+  // Fetch data when period or export type changes
+  useEffect(() => {
+    if (period !== 'custom') {
+      fetchDataPreview();
+    }
+  }, [period, exportType, fetchDataPreview]); // fetchDataPreview is now defined above
+
+  // Rest of the functions (getUsernameFromId, getLocationString, etc.)
+  const getUsernameFromId = (userId) => {
+    if (!userId) return 'Unknown User';
+    const user = users.find(u => u._id === userId);
+    return user ? user.username : 'Unknown User';
+  };
+
+  const getLocationString = (location) => {
+    if (!location) return 'N/A';
+
+    if (typeof location === 'string') return location;
+
+    if (location.address) {
+      if (typeof location.address === 'string') return location.address;
+      if (typeof location.address === 'object') {
+        return location.address.formattedAddress ||
+          location.address.street ||
+          location.address.city ||
+          JSON.stringify(location.address);
+      }
+    }
+
+    if (location.formattedAddress) return location.formattedAddress;
+    if (location.name) return location.name;
+    if (location.city && location.street) return `${location.street}, ${location.city}`;
+    if (location.city) return location.city;
+
+    if (location.latitude && location.longitude) {
+      return `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`;
+    }
+
+    return 'Unknown location';
+  };
+
+  const fetchCustomData = async () => {
+    try {
+      setLoading(true);
+      setFetchError(null);
+
+      const token = localStorage.getItem('userToken');
+
+      if (!token) {
+        navigate('/login', { replace: true });
+        return;
+      }
+
+      let url = '';
+      if (exportType === 'reports') {
+        url = `${API_BASE_URL}/reports/get-report`;
+      } else {
+        url = `${API_BASE_URL}/user/getAll`;
+      }
+
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.status === 401) {
+        localStorage.clear();
+        navigate('/login', { replace: true });
+        return;
+      }
+
+      if (!response.ok) throw new Error('Failed to fetch data');
+
+      const result = await response.json();
+
       let dataArray = [];
       if (exportType === 'reports') {
         dataArray = result || [];
@@ -260,6 +337,11 @@ const Export = () => {
     return periods.find(p => p.id === period)?.label || 'Weekly';
   };
 
+  const removeEmojis = (str) => {
+    if (typeof str !== 'string') return str;
+    return str.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '');
+  };
+
   // Export to Excel
   const exportToExcel = () => {
     try {
@@ -271,11 +353,11 @@ const Export = () => {
       if (exportType === 'reports') {
         worksheetData = data.map(report => ({
           'Report ID': report._id,
-          'Reported By': getUsernameFromId(report.userId),
-          'Reason': report.reason || 'N/A',
+          'Reported By': removeEmojis(getUsernameFromId(report.userId)),
+          'Reason': removeEmojis(report.reason || 'N/A'),
           'Noise Level': report.noiseLevel?.toUpperCase() || 'N/A',
           'Status': report.status || 'N/A',
-          'Location': getLocationString(report.location),
+          'Location': removeEmojis(getLocationString(report.location)),
           'Media Type': report.mediaType || 'N/A',
           'Consecutive Days': report.consecutiveDays || 1,
           'Created At': formatDate(report.createdAt),
@@ -284,7 +366,7 @@ const Export = () => {
       } else {
         worksheetData = data.map(user => ({
           'User ID': user._id,
-          'Username': user.username || 'N/A',
+          'Username': removeEmojis(user.username || 'N/A'),
           'Email': user.email || 'N/A',
           'User Type': user.userType || 'user',
           'Verified': user.isVerified ? 'Yes' : 'No',
@@ -329,12 +411,12 @@ const Export = () => {
       });
 
       const pageWidth = doc.internal.pageSize.getWidth();
-      
+
       // Add title
       doc.setFontSize(20);
       doc.setTextColor(62, 44, 35);
       doc.text('NOISEWATCH', pageWidth / 2, 15, { align: 'center' });
-      
+
       doc.setFontSize(14);
       doc.setTextColor(211, 84, 0);
       const title = exportType === 'reports' ? 'Noise Reports Export' : 'Users Export';
@@ -354,7 +436,7 @@ const Export = () => {
 
       if (exportType === 'reports') {
         tableHeaders = [['ID', 'Reported By', 'Reason', 'Level', 'Status', 'Location', 'Date']];
-        
+
         tableBody = data.slice(0, 100).map(report => [
           report._id.slice(-6),
           getUsernameFromId(report.userId),
@@ -366,7 +448,7 @@ const Export = () => {
         ]);
       } else {
         tableHeaders = [['Username', 'Email', 'Type', 'Verified', 'Joined']];
-        
+
         tableBody = data.slice(0, 100).map(user => [
           user.username || 'N/A',
           (user.email || 'N/A').substring(0, 20),
@@ -420,7 +502,7 @@ const Export = () => {
       // Save PDF
       const fileName = `${exportType}_${period}_${new Date().toISOString().split('T')[0]}.pdf`;
       doc.save(fileName);
-      
+
       alert('PDF exported successfully!');
 
     } catch (error) {
@@ -449,8 +531,16 @@ const Export = () => {
 
   const handleLogout = () => {
     if (window.confirm('Are you sure you want to logout?')) {
-      localStorage.clear();
-      window.location.href = '/login';
+      // Clear all authentication data
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
+      localStorage.removeItem('adminName');
+      
+      // Redirect to login using navigate
+      navigate('/login', { replace: true });
     }
   };
 

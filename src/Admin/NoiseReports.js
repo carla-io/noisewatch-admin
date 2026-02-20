@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './NoiseReports.css';
 import CustomDrawer from './CustomDrawer';
+import { useNavigate } from 'react-router-dom'; // ✅ ADD THIS
 
 const NoiseReports = ({ navigation }) => {
+  const navigate = useNavigate(); // ✅ ADD THIS
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [reports, setReports] = useState([]);
   const [filteredReports, setFilteredReports] = useState([]);
@@ -15,14 +17,14 @@ const NoiseReports = ({ navigation }) => {
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [statusModalVisible, setStatusModalVisible] = useState(false);
-
+  
   // Search and filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonth, setSelectedMonth] = useState('all');
   const [availableMonths, setAvailableMonths] = useState([]);
   const [showSearch, setShowSearch] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
-
+  
   const audioRef = useRef(new Audio());
   const videoRefs = useRef({});
   const [audioProgress, setAudioProgress] = useState({});
@@ -31,12 +33,32 @@ const NoiseReports = ({ navigation }) => {
   const [fullscreenVideo, setFullscreenVideo] = useState(null);
   const searchInputRef = useRef(null);
 
-  // ✅ FIXED: API endpoint - removed duplicate /reports
+  // API endpoint - use the deployed backend
   const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
 
+  // ✅ ADD THIS AUTHENTICATION CHECK
+  useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userToken = localStorage.getItem('userToken');
+    const userType = localStorage.getItem('userType');
+
+    if (!isAuthenticated || !userToken || userType !== 'admin') {
+      // Clear any invalid data
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
+      
+      // Redirect to login
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
+
+  // Main useEffect for fetching reports and setting up audio
   useEffect(() => {
     fetchReports();
-
+    
     // Set up audio event listeners
     const audio = audioRef.current;
     audio.preload = 'metadata';
@@ -88,7 +110,7 @@ const NoiseReports = ({ navigation }) => {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
-
+      
       // Clean up all video elements
       Object.values(videoRefs.current).forEach(video => {
         if (video) {
@@ -97,7 +119,7 @@ const NoiseReports = ({ navigation }) => {
         }
       });
     };
-  }, []);
+  }, []); // Remove playingAudio dependency to avoid re-runs
 
   // Focus search input when shown
   useEffect(() => {
@@ -120,63 +142,45 @@ const NoiseReports = ({ navigation }) => {
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-
+    
     return () => {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
   }, []);
 
-  // ✅ FIXED: fetchReports function with proper token key 'userToken'
   const fetchReports = async () => {
     try {
       setLoading(true);
       console.log('📡 Fetching reports from API...');
-
-      // ✅ FIXED: Use 'userToken' instead of 'token' to match login.jsx
+      
+      // Add token to request
       const token = localStorage.getItem('userToken');
-
-      if (!token) {
-        console.log('No token found, redirecting to login');
-        alert('Please login to view reports');
-        window.location.href = '/login';
-        return;
-      }
-
-      console.log('Token found:', token.substring(0, 20) + '...');
-      console.log('Fetching from:', `${API_BASE_URL}/reports/get-report`);
-
+      
       const response = await fetch(`${API_BASE_URL}/reports/get-report`, {
-        method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${token}`
         }
       });
-
-      console.log('Response status:', response.status);
-
+      
+      if (response.status === 401) {
+        // Unauthorized - redirect to login
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('userData');
+        localStorage.removeItem('isAuthenticated');
+        localStorage.removeItem('userId');
+        localStorage.removeItem('userType');
+        navigate('/login', { replace: true });
+        return;
+      }
+      
       if (!response.ok) {
-        if (response.status === 401) {
-          // Unauthorized - token might be expired
-          localStorage.removeItem('userToken');
-          localStorage.removeItem('userData');
-          localStorage.removeItem('isAuthenticated');
-          localStorage.removeItem('userId');
-          localStorage.removeItem('userType');
-          alert('Session expired. Please login again.');
-          window.location.href = '/login';
-          return;
-        }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-
+      
       const data = await response.json();
       console.log(`✅ Loaded ${data.length} reports`);
-
-      // Handle different response formats
-      const reportsArray = Array.isArray(data) ? data : data.data || data.reports || [];
-
-      const transformed = reportsArray.map(r => ({
+      
+      const transformed = data.map(r => ({
         ...r,
         audioUri: r.mediaType === 'audio' ? r.mediaUrl : null,
         videoUri: r.mediaType === 'video' ? r.mediaUrl : null,
@@ -185,32 +189,31 @@ const NoiseReports = ({ navigation }) => {
         status: r.status || 'pending',
         id: r._id || r.id
       }));
-
+      
       setReports(transformed);
       setFilteredReports(transformed);
-
+      
       // Extract unique months from reports
       extractAvailableMonths(transformed);
-
+      
       // Log media information for debugging
       const audioReports = transformed.filter(r => r.mediaType === 'audio');
       const videoReports = transformed.filter(r => r.mediaType === 'video');
       console.log(`🎵 Audio reports: ${audioReports.length}`);
       console.log(`🎬 Video reports: ${videoReports.length}`);
-
+      
     } catch (error) {
       console.error('Error fetching reports:', error);
-      alert('Could not connect to server. Please check your connection and try again.');
+      alert('Could not connect to server');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   };
 
   // Extract available months from reports
   const extractAvailableMonths = (reportsData) => {
     const monthsMap = new Map();
-
+    
     reportsData.forEach(report => {
       if (report.createdAt) {
         const date = new Date(report.createdAt);
@@ -218,11 +221,11 @@ const NoiseReports = ({ navigation }) => {
           const year = date.getFullYear();
           const month = date.getMonth();
           const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
-          const monthLabel = date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long'
+          const monthLabel = date.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'long' 
           });
-
+          
           if (!monthsMap.has(monthKey)) {
             monthsMap.set(monthKey, {
               key: monthKey,
@@ -238,7 +241,7 @@ const NoiseReports = ({ navigation }) => {
 
     const monthArray = Array.from(monthsMap.values());
     monthArray.sort((a, b) => b.timestamp - a.timestamp);
-
+    
     setAvailableMonths(monthArray);
   };
 
@@ -263,23 +266,46 @@ const NoiseReports = ({ navigation }) => {
       });
     }
 
-    // Apply search query
+    // Helper function to safely get string from location for searching
     const getLocationSearchString = (location) => {
       if (!location) return '';
+      
       if (typeof location === 'string') return location.toLowerCase();
+      
       if (typeof location === 'object') {
         const parts = [];
-        if (location.address && typeof location.address === 'string') parts.push(location.address);
-        if (location.formattedAddress && typeof location.formattedAddress === 'string') parts.push(location.formattedAddress);
-        if (location.name && typeof location.name === 'string') parts.push(location.name);
-        if (location.city && typeof location.city === 'string') parts.push(location.city);
-        if (location.street && typeof location.street === 'string') parts.push(location.street);
-        if (location.region && typeof location.region === 'string') parts.push(location.region);
+        
+        if (location.address && typeof location.address === 'string') {
+          parts.push(location.address);
+        }
+        
+        if (location.formattedAddress && typeof location.formattedAddress === 'string') {
+          parts.push(location.formattedAddress);
+        }
+        
+        if (location.name && typeof location.name === 'string') {
+          parts.push(location.name);
+        }
+        
+        if (location.city && typeof location.city === 'string') {
+          parts.push(location.city);
+        }
+        
+        if (location.street && typeof location.street === 'string') {
+          parts.push(location.street);
+        }
+        
+        if (location.region && typeof location.region === 'string') {
+          parts.push(location.region);
+        }
+        
         return parts.join(' ').toLowerCase();
       }
+      
       return '';
     };
 
+    // Apply search query
     if (searchQuery.trim() !== '') {
       const query = searchQuery.toLowerCase().trim();
       filtered = filtered.filter(report => {
@@ -325,7 +351,6 @@ const NoiseReports = ({ navigation }) => {
     setRefreshing(false);
   };
 
-  // ✅ FIXED: updateReportStatus function with proper token key
   const updateReportStatus = async () => {
     if (!selectedReport || !selectedStatus) {
       alert('Please select a response');
@@ -333,19 +358,17 @@ const NoiseReports = ({ navigation }) => {
     }
     try {
       setUpdatingStatus(true);
-
-      // ✅ FIXED: Use 'userToken' instead of 'token'
       const token = localStorage.getItem('userToken');
-
+      
       const response = await fetch(`${API_BASE_URL}/reports/update-status/${selectedReport._id}`, {
         method: 'PUT',
-        headers: {
+        headers: { 
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ status: selectedStatus }),
       });
-
+      
       if (response.ok) {
         alert('Report status updated successfully');
         setStatusModalVisible(false);
@@ -447,55 +470,62 @@ const NoiseReports = ({ navigation }) => {
     try {
       console.log('🎵 Attempting to play audio for report:', reportId);
       console.log('🔗 Original Cloudinary URL:', audioUri);
-
+      
+      // If clicking the same audio that's playing, pause it
       if (playingAudio === reportId && audioRef.current) {
         console.log('⏸️ Pausing current audio');
         audioRef.current.pause();
         setPlayingAudio(null);
         return;
       }
-
+      
+      // Stop any currently playing audio
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
       }
 
+      // Process Cloudinary URL
       let processedUrl = audioUri;
-
+      
+      // If URL doesn't end with .mp3, add it
       if (!processedUrl.match(/\.(mp3|wav|ogg)$/i)) {
         processedUrl = processedUrl.replace(/(\.[^.]+)?$/, '.mp3');
       }
-
+      
+      // If Cloudinary URL doesn't have /video/upload/, replace with it
       if (processedUrl.includes('cloudinary.com') && !processedUrl.includes('/video/upload/')) {
         processedUrl = processedUrl.replace(/\/(image|raw)\/upload\//, '/video/upload/');
       }
-
+      
       console.log('🔗 Processed URL:', processedUrl);
 
+      // Create new audio element
       const newAudio = new Audio();
       audioRef.current = newAudio;
-
+      
+      // Set up event listeners BEFORE setting src
       newAudio.addEventListener('error', (e) => {
         console.error('❌ Audio error event:', e);
         console.error('Audio error code:', newAudio.error?.code);
         console.error('Audio error message:', newAudio.error?.message);
         console.error('Failed URL:', processedUrl);
-
+        
         let errorMsg = 'Could not play audio. ';
-        switch (newAudio.error?.code) {
+        switch(newAudio.error?.code) {
           case 1: errorMsg += 'Loading was aborted.'; break;
           case 2: errorMsg += 'Network error.'; break;
           case 3: errorMsg += 'Decoding failed.'; break;
           case 4: errorMsg += 'Format not supported.'; break;
           default: errorMsg += 'Unknown error.';
         }
-
+        
         alert(errorMsg + '\n\nTrying alternative format...');
-
+        
         const altUrl = processedUrl.replace('.mp3', '.wav');
         console.log('🔄 Trying alternative URL:', altUrl);
         newAudio.src = altUrl;
-
+        
         setPlayingAudio(null);
       });
 
@@ -523,23 +553,27 @@ const NoiseReports = ({ navigation }) => {
         }));
       });
 
+      // Set audio properties
       newAudio.crossOrigin = 'anonymous';
       newAudio.preload = 'metadata';
+      
+      // Set the source
       newAudio.src = processedUrl;
-
+      
       console.log('🔧 Audio element setup complete, attempting to load...');
-
+      
+      // Load and play
       try {
         await newAudio.load();
         console.log('✅ Audio loaded successfully');
-
+        
         await newAudio.play();
         console.log('✅ Audio playing successfully');
         setPlayingAudio(reportId);
-
+        
       } catch (playError) {
         console.error('❌ Play error:', playError);
-
+        
         if (playError.name === 'NotSupportedError') {
           alert('Audio format not supported by your browser. The file may need to be re-encoded.\n\nURL: ' + processedUrl);
         } else if (playError.name === 'NotAllowedError') {
@@ -559,8 +593,8 @@ const NoiseReports = ({ navigation }) => {
   const handleAudioProgress = (reportId, value) => {
     const audio = audioRef.current;
     const duration = audioDuration[reportId] || 0;
-
-    if (duration > 0 && audio) {
+    
+    if (duration > 0 && audio && playingAudio === reportId) {
       const newTime = (value / 100) * duration;
       audio.currentTime = newTime;
       setAudioProgress(prev => ({
@@ -638,18 +672,18 @@ const NoiseReports = ({ navigation }) => {
   const getNoiseLevelColor = (level) => ({ red: '#F44336', yellow: '#FFC107', green: '#4CAF50' }[level] || '#f6f6f6');
   const getNoiseLevelBg = (level) => ({ red: '#FFEBEE', yellow: '#FFF9C4', green: '#E8F5E9' }[level] || '#F5F5F5');
   const getNoiseLevelLabel = (level) => ({ red: 'High', yellow: 'Medium', green: 'Low' }[level] || 'Unknown');
-  const getStatusColor = (status) => ({
-    pending: '#f8eaea',
-    action_required: '#F44336',
-    monitoring: '#FFC107',
-    resolved: '#4CAF50'
+  const getStatusColor = (status) => ({ 
+    pending: '#f8eaea', 
+    action_required: '#F44336', 
+    monitoring: '#FFC107', 
+    resolved: '#4CAF50' 
   }[status] || '#f3ebeb');
-
-  const getStatusLabel = (status) => ({
-    pending: 'Pending Review',
-    action_required: 'Action Required',
-    monitoring: 'Monitoring',
-    resolved: 'Resolved'
+  
+  const getStatusLabel = (status) => ({ 
+    pending: 'Pending Review', 
+    action_required: 'Action Required', 
+    monitoring: 'Monitoring', 
+    resolved: 'Resolved' 
   }[status] || 'Pending');
 
   const formatDate = (dateString) => {
@@ -703,11 +737,13 @@ const NoiseReports = ({ navigation }) => {
   // Transform Cloudinary URLs for audio
   const transformAudioUrl = (url) => {
     if (!url) return url;
+    
     if (url.includes('cloudinary.com')) {
       const urlObj = new URL(url);
       urlObj.protocol = 'https:';
       return urlObj.toString();
     }
+    
     return url;
   };
 
@@ -730,7 +766,7 @@ const NoiseReports = ({ navigation }) => {
             <div className="detail-label">Audio Recording</div>
             <span className="cloudinary-indicator">Cloudinary</span>
           </div>
-
+          
           <div className="media-player-container">
             <div className="media-player-header">
               <div className="media-type-badge">
@@ -742,7 +778,7 @@ const NoiseReports = ({ navigation }) => {
 
             <div className="audio-player">
               <div className="audio-controls">
-                <button
+                <button 
                   className="play-pause-button"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -782,7 +818,7 @@ const NoiseReports = ({ navigation }) => {
               {process.env.NODE_ENV === 'development' && (
                 <div className="debug-info">
                   <small>URL: {audioUrl?.substring(0, 50)}...</small>
-                  <button
+                  <button 
                     onClick={(e) => {
                       e.stopPropagation();
                       debugMediaUrl(audioUrl);
@@ -791,7 +827,7 @@ const NoiseReports = ({ navigation }) => {
                   >
                     Debug
                   </button>
-                  <button
+                  <button 
                     onClick={(e) => {
                       e.stopPropagation();
                       console.log('Audio state:', {
@@ -823,7 +859,7 @@ const NoiseReports = ({ navigation }) => {
             <div className="detail-label">Video Recording</div>
             <span className="cloudinary-indicator">Cloudinary</span>
           </div>
-
+          
           <div className="media-player-container">
             <div className="media-player-header">
               <div className="media-type-badge">
@@ -831,7 +867,7 @@ const NoiseReports = ({ navigation }) => {
                 <span>VIDEO</span>
               </div>
               <div className="cloudinary-badge">Cloudinary</div>
-              <button
+              <button 
                 className="fullscreen-button"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -875,7 +911,7 @@ const NoiseReports = ({ navigation }) => {
               {process.env.NODE_ENV === 'development' && (
                 <div className="debug-info">
                   <small>URL: {report.mediaUrl?.substring(0, 50)}...</small>
-                  <button
+                  <button 
                     onClick={(e) => {
                       e.stopPropagation();
                       debugMediaUrl(report.mediaUrl);
@@ -904,17 +940,35 @@ const NoiseReports = ({ navigation }) => {
     return month ? month.label : 'All Months';
   };
 
-  // Debug function to check localStorage
-  const checkLocalStorage = () => {
-    console.log('🔍 Checking localStorage:');
-    console.log('userToken:', localStorage.getItem('userToken') ? '✅ Present' : '❌ Missing');
-    console.log('userData:', localStorage.getItem('userData') ? '✅ Present' : '❌ Missing');
-    console.log('isAuthenticated:', localStorage.getItem('isAuthenticated'));
-    console.log('userType:', localStorage.getItem('userType'));
-  };
-
   return (
     <div className="admin-reports-container">
+      {/* Debug button for testing */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="debug-buttons">
+          <button 
+            onClick={testAudio}
+            className="test-audio-button"
+            title="Test Audio Playback"
+          >
+            🎵 Test Audio
+          </button>
+          <button 
+            onClick={() => {
+              const audioReport = reports.find(r => r.mediaType === 'audio');
+              if (audioReport) {
+                debugMediaUrl(audioReport.mediaUrl);
+              } else {
+                console.log('No audio reports found');
+              }
+            }}
+            className="debug-button"
+            title="Debug Media URLs"
+          >
+            🔍 Debug
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="admin-reports-header">
         <div className="header-gradient">
@@ -924,15 +978,15 @@ const NoiseReports = ({ navigation }) => {
                 <span className="material-icons">menu</span>
               </button>
               <div className="header-actions">
-                <button
-                  onClick={() => setShowSearch(!showSearch)}
+                <button 
+                  onClick={() => setShowSearch(!showSearch)} 
                   className={`header-icon-button ${showSearch ? 'active' : ''}`}
                   title="Search reports"
                 >
                   <span className="material-icons">search</span>
                 </button>
-                <button
-                  onClick={toggleMonthPicker}
+                <button 
+                  onClick={toggleMonthPicker} 
                   className={`header-icon-button ${showMonthPicker ? 'active' : ''}`}
                   title="Filter by month"
                 >
@@ -999,7 +1053,7 @@ const NoiseReports = ({ navigation }) => {
               <span>All Months</span>
               {selectedMonth === 'all' && <span className="material-icons check-icon">check</span>}
             </button>
-
+            
             {availableMonths.map((month) => (
               <button
                 key={month.key}
@@ -1052,16 +1106,16 @@ const NoiseReports = ({ navigation }) => {
             <span className="material-icons empty-icon">description</span>
             <div className="empty-text">No reports found</div>
             <div className="empty-subtext">
-              {searchQuery
-                ? `No results for "${searchQuery}"`
+              {searchQuery 
+                ? `No results for "${searchQuery}"` 
                 : selectedMonth !== 'all'
-                  ? `No reports in ${getCurrentMonthLabel()}`
-                  : selectedFilter !== 'All'
-                    ? `No ${selectedFilter} reports available`
-                    : 'Reports will appear here when submitted'}
+                ? `No reports in ${getCurrentMonthLabel()}`
+                : selectedFilter !== 'All' 
+                ? `No ${selectedFilter} reports available` 
+                : 'Reports will appear here when submitted'}
             </div>
             {(searchQuery || selectedMonth !== 'all') && (
-              <button
+              <button 
                 className="clear-all-filters"
                 onClick={() => {
                   setSearchQuery('');
@@ -1123,7 +1177,7 @@ const NoiseReports = ({ navigation }) => {
                       )}
                     </div>
 
-                    <div
+                    <div 
                       className={`auto-response-section ${(!report.status || report.status === 'pending') ? 'auto-response-pending' : ''}`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1170,7 +1224,7 @@ const NoiseReports = ({ navigation }) => {
                         <div className="detail-text">
                           Lat: {report.location.latitude?.toFixed(6)}, Lon: {report.location.longitude?.toFixed(6)}
                         </div>
-                        <button
+                        <button 
                           className="map-button"
                           onClick={(e) => {
                             e.stopPropagation();

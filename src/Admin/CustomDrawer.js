@@ -30,7 +30,7 @@ const CustomDrawer = ({ onClose }) => {
 
   // Admin menu items for noise monitoring - USING REAL ROUTES
   const adminMenuItems = [
-    { id: '1', title: 'Dashboard', icon: 'speedometer', route: '/dashboard' },
+    { id: '1', title: 'Dashboard', icon: 'menu_book', route: '/dashboard' },
     { id: '2', title: 'Noise Reports', icon: 'description', route: '/admin/reports' },
     { id: '3', title: 'Heatmap & Analytics', icon: 'bar_chart', route: '/admin/analytics' },
     { id: '4', title: 'Users & Contributors', icon: 'people', route: '/admin/users' },
@@ -39,14 +39,12 @@ const CustomDrawer = ({ onClose }) => {
   ];
 
   const bottomItems = [
-    { id: '7', title: 'Settings', icon: 'settings', route: '/settings' },
-    { id: '8', title: 'Help & About', icon: 'help', route: '/help' },
+    { id: '7', title: 'Activity Log', icon: 'settings', route: '/dashboard' },
   ];
 
   // Admin bottom items
   const adminBottomItems = [
-    { id: '7', title: 'Settings', icon: 'settings', route: '/admin/settings' },
-    { id: '8', title: 'Help & Documentation', icon: 'menu_book', route: '/admin/help' },
+    { id: '7', title: 'Activity Log', icon: 'settings', route: '/admin/dashboard' },
   ];
 
   const fetchProfile = async () => {

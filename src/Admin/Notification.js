@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './Notification.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
@@ -29,122 +29,13 @@ const Notifications = () => {
   const navigate = useNavigate();
   const modalRef = useRef(null);
 
-  // API URL - FIXED: Correct base URL without duplicate paths
+  // API URL
   const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
 
-  // ========== TEST API CONNECTION ==========
-  useEffect(() => {
-    const testConnection = async () => {
-      try {
-        console.log('🔍 Testing connection to:', `${API_BASE_URL}/notification/test`);
+  // ========== DEFINE FUNCTIONS WITH useCallback FIRST ==========
 
-        // ✅ FIXED: Get token from localStorage
-        const token = localStorage.getItem('userToken');
-
-        const response = await fetch(`${API_BASE_URL}/notification/test`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          console.log('✅ Connected to notification route:', data);
-          setApiConnected(true);
-          fetchNotifications();
-        } else {
-          if (response.status === 401) {
-            // Unauthorized - redirect to login
-            localStorage.clear();
-            window.location.href = '/login';
-            return;
-          }
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-      } catch (error) {
-        console.error('❌ Failed to connect:', error);
-        setApiConnected(false);
-        setFetchError('Cannot connect to notification server');
-        setLoading(false);
-      }
-    };
-
-    // Get admin name from localStorage
-    const userData = localStorage.getItem('userData');
-    if (userData) {
-      try {
-        const user = JSON.parse(userData);
-        setAdminName(user.username || user.email || 'Administrator');
-      } catch (e) {
-        setAdminName('Administrator');
-      }
-    } else {
-      setAdminName('Administrator');
-    }
-
-    testConnection();
-
-    const clockInterval = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-
-    // Close modal on escape key
-    const handleEscKey = (e) => {
-      if (e.key === 'Escape' && modalVisible) {
-        closeModal();
-      }
-    };
-    window.addEventListener('keydown', handleEscKey);
-
-    return () => {
-      clearInterval(clockInterval);
-      window.removeEventListener('keydown', handleEscKey);
-    };
-  }, []);
-
-  // Auto-refresh every 10 seconds
-  useEffect(() => {
-    if (!apiConnected || !autoRefresh) return;
-
-    const interval = setInterval(() => {
-      fetchNotifications(true);
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, [apiConnected, autoRefresh, timeRange]);
-
-  // Apply filters when notifications or filter changes
-  useEffect(() => {
-    applyFilter();
-  }, [notifications, filter]);
-
-  // Handle click outside modal
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (modalRef.current && !modalRef.current.contains(e.target) && modalVisible) {
-        closeModal();
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [modalVisible]);
-
-  // Load read status from localStorage on initial load
-  useEffect(() => {
-    const savedReadIds = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
-    if (savedReadIds.length > 0 && notifications.length > 0) {
-      setNotifications(prev =>
-        prev.map(n => ({
-          ...n,
-          read: savedReadIds.includes(n.id) ? true : n.read
-        }))
-      );
-    }
-  }, [notifications.length]);
-
-  // ========== FETCH NOTIFICATIONS ==========
-  const fetchNotifications = async (isRefresh = false) => {
+  // Fetch notifications function
+  const fetchNotifications = useCallback(async (isRefresh = false) => {
     if (!apiConnected) return;
 
     try {
@@ -154,12 +45,12 @@ const Notifications = () => {
         setLoading(true);
       }
 
-      // ✅ FIXED: Get token from localStorage
+      // Get token from localStorage
       const token = localStorage.getItem('userToken');
 
       if (!token) {
         console.log('No token found, redirecting to login');
-        window.location.href = '/login';
+        navigate('/login', { replace: true });
         return;
       }
 
@@ -178,7 +69,7 @@ const Notifications = () => {
       if (!response.ok) {
         if (response.status === 401) {
           localStorage.clear();
-          window.location.href = '/login';
+          navigate('/login', { replace: true });
           return;
         }
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -226,10 +117,10 @@ const Notifications = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [apiConnected, timeRange, navigate, API_BASE_URL]);
 
-  // ========== APPLY FILTER ==========
-  const applyFilter = () => {
+  // Apply filter function
+  const applyFilter = useCallback(() => {
     let filtered = [...notifications];
 
     switch (filter) {
@@ -250,7 +141,150 @@ const Notifications = () => {
     }
 
     setFilteredNotifications(filtered);
-  };
+  }, [notifications, filter]);
+
+  // Close modal function
+  const closeModal = useCallback(() => {
+    setModalVisible(false);
+    setSelectedNotification(null);
+  }, []);
+
+  // ========== AUTHENTICATION CHECK ==========
+  useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userToken = localStorage.getItem('userToken');
+    const userType = localStorage.getItem('userType');
+
+    if (!isAuthenticated || !userToken || userType !== 'admin') {
+      // Clear any invalid data
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
+      
+      // Redirect to login
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
+
+  // ========== TEST API CONNECTION ==========
+  useEffect(() => {
+    const testConnection = async () => {
+      try {
+        console.log('🔍 Testing connection to:', `${API_BASE_URL}/notification/test`);
+
+        // Get token from localStorage
+        const token = localStorage.getItem('userToken');
+
+        if (!token) {
+          navigate('/login', { replace: true });
+          return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/notification/test`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log('✅ Connected to notification route:', data);
+          setApiConnected(true);
+          fetchNotifications();
+        } else {
+          if (response.status === 401) {
+            // Unauthorized - redirect to login
+            localStorage.clear();
+            navigate('/login', { replace: true });
+            return;
+          }
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+      } catch (error) {
+        console.error('❌ Failed to connect:', error);
+        setApiConnected(false);
+        setFetchError('Cannot connect to notification server');
+        setLoading(false);
+      }
+    };
+
+    // Get admin name from localStorage
+    const userData = localStorage.getItem('userData');
+    if (userData) {
+      try {
+        const user = JSON.parse(userData);
+        setAdminName(user.username || user.email || 'Administrator');
+      } catch (e) {
+        setAdminName('Administrator');
+      }
+    } else {
+      setAdminName('Administrator');
+    }
+
+    testConnection();
+
+    const clockInterval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    // Close modal on escape key
+    const handleEscKey = (e) => {
+      if (e.key === 'Escape' && modalVisible) {
+        closeModal();
+      }
+    };
+    window.addEventListener('keydown', handleEscKey);
+
+    return () => {
+      clearInterval(clockInterval);
+      window.removeEventListener('keydown', handleEscKey);
+    };
+  }, [fetchNotifications, closeModal, modalVisible, navigate, API_BASE_URL]); // Added navigate and API_BASE_URL
+
+  // ========== AUTO-REFRESH EVERY 10 SECONDS ==========
+  useEffect(() => {
+    if (!apiConnected || !autoRefresh) return;
+
+    const interval = setInterval(() => {
+      fetchNotifications(true);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [apiConnected, autoRefresh, fetchNotifications]); // Added fetchNotifications
+
+  // ========== APPLY FILTERS WHEN NOTIFICATIONS OR FILTER CHANGES ==========
+  useEffect(() => {
+    applyFilter();
+  }, [notifications, filter, applyFilter]); // Added applyFilter
+
+  // ========== HANDLE CLICK OUTSIDE MODAL ==========
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (modalRef.current && !modalRef.current.contains(e.target) && modalVisible) {
+        closeModal();
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [modalVisible, closeModal]); // Added closeModal
+
+  // ========== LOAD READ STATUS FROM LOCALSTORAGE ==========
+  useEffect(() => {
+    const savedReadIds = JSON.parse(localStorage.getItem('readNotificationIds') || '[]');
+    if (savedReadIds.length > 0 && notifications.length > 0) {
+      setNotifications(prev =>
+        prev.map(n => ({
+          ...n,
+          read: savedReadIds.includes(n.id) ? true : n.read
+        }))
+      );
+    }
+  }, [notifications.length]); // This effect doesn't use navigate, so no warning
+
+  // ========== REST OF THE FUNCTIONS ==========
 
   // ========== MARK AS READ ==========
   const markAsRead = (id) => {
@@ -318,17 +352,10 @@ const Notifications = () => {
     setModalVisible(true);
   };
 
-  // ========== CLOSE MODAL ==========
-  const closeModal = () => {
-    setModalVisible(false);
-    setSelectedNotification(null);
-  };
-
   // ========== VIEW FULL REPORT ==========
   const viewFullReport = () => {
     if (selectedNotification?.type === 'report' && selectedNotification.data?.reportId) {
       closeModal();
-      // Navigate to the reports page with the report ID as a query parameter or state
       navigate('/admin/reports', {
         state: {
           reportId: selectedNotification.data.reportId,
@@ -342,7 +369,6 @@ const Notifications = () => {
   const viewUserProfile = () => {
     if (selectedNotification?.user?.id) {
       closeModal();
-      // Navigate to the users page
       navigate('/users', {
         state: {
           userId: selectedNotification.user.id,
@@ -419,7 +445,7 @@ const Notifications = () => {
   const handleLogout = () => {
     if (window.confirm('Are you sure you want to logout?')) {
       localStorage.clear();
-      window.location.href = '/login';
+      navigate('/login', { replace: true });
     }
   };
 

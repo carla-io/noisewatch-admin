@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './AdminDashboard.css';
 import CustomDrawer from './CustomDrawer';
 
@@ -7,6 +8,7 @@ import { Chart, registerables } from 'chart.js';
 Chart.register(...registerables);
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [notificationModalVisible, setNotificationModalVisible] = useState(false);
   const [activityModalVisible, setActivityModalVisible] = useState(false);
@@ -38,7 +40,7 @@ const AdminDashboard = () => {
   const [noiseCategories, setNoiseCategories] = useState([]);
 
   // API URL - single source of truth
-const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+  const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
 
   // Period options
   const periods = [
@@ -47,6 +49,25 @@ const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
     { id: 'monthly', label: 'Monthly' },
     { id: 'yearly', label: 'Yearly' }
   ];
+
+  // ========== CHECK AUTHENTICATION ==========
+  useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userToken = localStorage.getItem('userToken');
+    const userType = localStorage.getItem('userType');
+
+    if (!isAuthenticated || !userToken || userType !== 'admin') {
+      // Clear any invalid data
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
+      
+      // Redirect to login
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
 
   // ========== FETCH DASHBOARD DATA ==========
   const fetchDashboardData = async () => {
@@ -759,12 +780,7 @@ const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
     setActivityModalVisible(true);
   };
 
-  const handleLogout = () => {
-    if (window.confirm('Are you sure you want to logout?')) {
-      localStorage.clear();
-      window.location.href = '/login';
-    }
-  };
+  // WALA NG LOGOUT FUNCTION DITO - nasa CustomDrawer na yun
 
   const refreshData = () => {
     fetchDashboardData();
@@ -953,9 +969,7 @@ const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
                     <span className="notification-badge">{unreadNotifications}</span>
                   )}
                 </button>
-                <button onClick={handleLogout} className="header-button">
-                  <span className="material-icons">logout</span>
-                </button>
+                {/* WALA NG LOGOUT BUTTON DITO - nasa CustomDrawer na */}
               </div>
             </div>
             <div className="header-title">

@@ -19,6 +19,16 @@ const Login = () => {
   const emailInputRef = useRef(null);
   const passwordInputRef = useRef(null);
 
+  // Check if already logged in
+  React.useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userType = localStorage.getItem('userType');
+    
+    if (isAuthenticated && userType === 'admin') {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [navigate]);
+
   const showMessage = (type, message) => {
     if (type === 'error') {
       setError(message);
@@ -133,9 +143,9 @@ const Login = () => {
 
       console.log('Login successful, redirecting to /dashboard');
 
-      // Redirect to admin dashboard
+      // Redirect to admin dashboard with replace to prevent going back to login
       setTimeout(() => {
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       }, 1000);
 
     } catch (error) {
@@ -160,7 +170,7 @@ const Login = () => {
       } else if (error.request) {
         // Request made but no response
         errorMessage = `Cannot connect to server at ${API_BASE_URL}. Please ensure:
-        - Backend server is running on port 5000
+        - Backend server is running
         - No firewall blocking the connection
         - Server is accessible at ${API_BASE_URL}`;
       } else if (error.code === 'ECONNABORTED') {
@@ -233,22 +243,12 @@ const Login = () => {
             <form onSubmit={handleSubmit}>
               {/* Header Section inside Form */}
               <div className="header-section">
-                {/* <button 
-                  type="button"
-                  className="back-button" 
-                  onClick={() => navigate('/')}
-                >
-                  <span className="back-arrow">←</span>
-                </button> */}
                 <h1 className="welcome-text">Official Login</h1>
                 <p className="subtitle">Access the NoiseWatch Administrative Dashboard</p>
               </div>
 
               {/* Server Status */}
               <div className="server-status">
-                <div className="server-status-text">
-                  Server: {API_BASE_URL}
-                </div>
                 <div className="connection-status">
                   Status: {loading ? 'Connecting...' : 'Ready'}
                 </div>
@@ -308,9 +308,9 @@ const Login = () => {
                     required
                   />
                   <button
+                    type="button"
                     className="eye-button"
                     onClick={() => setShowPassword(!showPassword)}
-                    type="button"
                     disabled={loading}
                   >
                     <span className="eye-icon">

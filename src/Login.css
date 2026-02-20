@@ -37,8 +37,8 @@
   font-size: 1.8rem;
   font-weight: 700;
   margin-bottom: 8px;
-  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.3);
-  background: linear-gradient(135deg, #FFE135 0%, #FFA500 100%);
+  text-shadow: 1px 1px 4px rgba(239, 243, 129, 0.875);
+  background: linear-gradient(135deg, #6B3E1D 0%, #D2691E 50%, #FFD54A 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -118,16 +118,45 @@
 }
 
 .welcome-text {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 10;
+  font-weight: 800;
   margin-bottom: 8px;
-  color: #5D4037;
+  color: transparent;
+  background: linear-gradient(90deg, #5D4037 0%, #D2691E 60%, #FFD54A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 6px 18px rgba(210,105,30,0.06);
+  letter-spacing: 0.4px;
+  line-height: 1.05;
+  position: relative;
+  padding-bottom: 6px;
+}
+
+.welcome-text::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -4px;
+  width: 48%;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(139,69,19,0.95), rgba(210,105,30,0.85));
+  box-shadow: 0 6px 18px rgba(210,105,30,0.12);
+  opacity: 0.95;
 }
 
 .subtitle {
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   color: #8D6E63;
-  font-weight: 400;
+  font-weight: 600;
+  opacity: 0.95;
+  letter-spacing: 0.2px;
+  margin-bottom: 4px;
+  background: linear-gradient(90deg, #8D6E63, #6B3E1D);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* Access Level */
@@ -152,7 +181,7 @@
   font-weight: 600;
 }
 
-/* Form Inputs - Ultra Compact */
+/* Form Inputs - Ultra Compact */fba
 .input-container {
   margin-bottom: 16px;
 }
@@ -437,7 +466,11 @@
   }
 
   .welcome-text {
-    font-size: 1.3rem;
+    font-size: 1.6rem;
+  }
+
+  .subtitle {
+    font-size: 0.95rem;
   }
 
   .input-wrapper {

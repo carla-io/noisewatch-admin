@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './Analytics.css';
 import CustomDrawer from './CustomDrawer';
+import { useNavigate } from 'react-router-dom';
 
 // Import Chart.js properly
 import { Chart, registerables } from 'chart.js';
 Chart.register(...registerables);
 
 const Analytics = () => {
+  const navigate = useNavigate();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedPeriod, setSelectedPeriod] = useState('monthly');
@@ -15,26 +17,38 @@ const Analytics = () => {
   const [dashboardData, setDashboardData] = useState(null);
   const [fetchError, setFetchError] = useState(null);
 
-  // Refs for charts
+  // Refs for charts - removed userActivityChartRef and reportTrendChartRef
   const userChartRef = useRef(null);
   const userTypeChartRef = useRef(null);
-  const userActivityChartRef = useRef(null);
   const noiseLevelChartRef = useRef(null);
   const reportStatusChartRef = useRef(null);
-  const reportTrendChartRef = useRef(null);
   const noiseCategoryChartRef = useRef(null);
 
-  // Chart instances
+  // Chart instances - removed userActivityChart and reportTrendChart
   const [userChart, setUserChart] = useState(null);
   const [userTypeChart, setUserTypeChart] = useState(null);
-  const [userActivityChart, setUserActivityChart] = useState(null);
   const [noiseLevelChart, setNoiseLevelChart] = useState(null);
   const [reportStatusChart, setReportStatusChart] = useState(null);
-  const [reportTrendChart, setReportTrendChart] = useState(null);
   const [noiseCategoryChart, setNoiseCategoryChart] = useState(null);
 
-  // API endpoint - base URL only
+  // API endpoint
   const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+
+  // Authentication check
+  useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userToken = localStorage.getItem('userToken');
+    const userType = localStorage.getItem('userType');
+
+    if (!isAuthenticated || !userToken || userType !== 'admin') {
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
 
   // Fetch available months for dropdown
   const fetchAvailableMonths = async () => {
@@ -45,7 +59,7 @@ const Analytics = () => {
 
       if (!token) {
         console.log('No token found, redirecting to login');
-        window.location.href = '/login';
+        navigate('/login', { replace: true });
         return;
       }
 
@@ -59,7 +73,7 @@ const Analytics = () => {
       if (!response.ok) {
         if (response.status === 401) {
           localStorage.clear();
-          window.location.href = '/login';
+          navigate('/login', { replace: true });
           return;
         }
         throw new Error('Failed to fetch reports');
@@ -68,7 +82,6 @@ const Analytics = () => {
       const reports = await response.json();
       console.log(`📊 Found ${reports.length} reports`);
 
-      // Extract unique months from reports
       const monthsMap = new Map();
 
       reports.forEach(report => {
@@ -108,7 +121,6 @@ const Analytics = () => {
 
     } catch (error) {
       console.error('❌ Error fetching months:', error);
-      // Set fallback months (last 6 months)
       const fallbackMonths = [];
       const now = new Date();
 
@@ -138,14 +150,8 @@ const Analytics = () => {
     }
   };
 
+  // Initial load effect
   useEffect(() => {
-    // Check if user is authenticated
-    const token = localStorage.getItem('userToken');
-    if (!token) {
-      window.location.href = '/login';
-      return;
-    }
-
     fetchAvailableMonths();
   }, []);
 
@@ -158,7 +164,7 @@ const Analytics = () => {
     };
   }, [selectedPeriod, selectedMonth]);
 
-  // fetchDashboardData with proper authentication and error handling
+  // fetchDashboardData function
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
@@ -168,11 +174,10 @@ const Analytics = () => {
 
       if (!token) {
         console.log('No token found, redirecting to login');
-        window.location.href = '/login';
+        navigate('/login', { replace: true });
         return;
       }
 
-      // Try different possible endpoint paths
       const possibleEndpoints = [
         `${API_BASE_URL}/analytics/dashboard`,
         `${API_BASE_URL}/api/analytics/dashboard`,
@@ -184,7 +189,6 @@ const Analytics = () => {
       let response = null;
       let data = null;
 
-      // Try each endpoint until one works
       for (const endpoint of possibleEndpoints) {
         try {
           const testUrl = `${endpoint}?period=${selectedPeriod}`;
@@ -212,9 +216,7 @@ const Analytics = () => {
         }
       }
 
-      // If no endpoint worked, try the original approach with custom period
       if (!response) {
-        // If monthly with custom month, use custom period
         if (selectedPeriod === 'monthly' && selectedMonth) {
           const year = selectedMonth.year;
           const month = selectedMonth.month;
@@ -238,7 +240,7 @@ const Analytics = () => {
         if (!response.ok) {
           if (response.status === 401) {
             localStorage.clear();
-            window.location.href = '/login';
+            navigate('/login', { replace: true });
             return;
           }
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -247,11 +249,9 @@ const Analytics = () => {
         data = await response.json();
       }
 
-      // Handle different response formats
       if (data) {
         console.log('✅ Dashboard data received:', data);
 
-        // Transform data if needed to match expected format
         const transformedData = {
           success: data.success || true,
           period: data.period || selectedPeriod,
@@ -260,8 +260,6 @@ const Analytics = () => {
             activeUsers: data.activeUsers || 0,
             newUsers: data.newUsers || 0,
             userGrowth: data.userGrowth || [0, 0, 0, 0, 0, 0, 0],
-            userActivity: data.userActivity || [0, 0, 0, 0, 0, 0, 0],
-            activityLabels: data.activityLabels || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
             userByType: data.userByType || [
               { type: 'user', count: 0 },
               { type: 'admin', count: 0 }
@@ -281,9 +279,7 @@ const Analytics = () => {
               { status: 'monitoring', count: 0, color: '#2196F3', percentage: 0 },
               { status: 'resolved', count: 0, color: '#4CAF50', percentage: 0 },
               { status: 'action_required', count: 0, color: '#F44336', percentage: 0 }
-            ],
-            reportTrend: data.reportTrend || [0, 0, 0, 0, 0, 0, 0],
-            trendLabels: data.trendLabels || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+            ]
           },
           noiseCategories: data.noiseCategories || [
             { name: 'Music', count: 0, color: '#8B4513' },
@@ -304,7 +300,6 @@ const Analytics = () => {
       console.error('❌ Error fetching dashboard data:', error);
       setFetchError(error.message);
 
-      // Set sample data for development/testing
       if (process.env.NODE_ENV === 'development') {
         setDashboardData(getSampleData(selectedPeriod));
       }
@@ -327,8 +322,6 @@ const Analytics = () => {
         activeUsers: 890,
         newUsers: 45,
         userGrowth: getRandomArray(7, 20),
-        userActivity: getRandomArray(7, 15),
-        activityLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         userByType: [
           { type: 'user', count: 1150 },
           { type: 'admin', count: 100 }
@@ -348,9 +341,7 @@ const Analytics = () => {
           { status: 'monitoring', count: 120, color: '#2196F3', percentage: 27 },
           { status: 'resolved', count: 280, color: '#4CAF50', percentage: 62 },
           { status: 'action_required', count: 45, color: '#F44336', percentage: 10 }
-        ],
-        reportTrend: getRandomArray(7, 25),
-        trendLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        ]
       },
       noiseCategories: [
         { name: 'Music', count: 850, color: '#8B4513' },
@@ -371,7 +362,6 @@ const Analytics = () => {
   useEffect(() => {
     if (!loading && dashboardData) {
       destroyAllCharts();
-      // Small delay to ensure DOM is ready
       setTimeout(() => {
         createCharts();
       }, 200);
@@ -381,10 +371,8 @@ const Analytics = () => {
   const destroyAllCharts = () => {
     if (userChart) userChart.destroy();
     if (userTypeChart) userTypeChart.destroy();
-    if (userActivityChart) userActivityChart.destroy();
     if (noiseLevelChart) noiseLevelChart.destroy();
     if (reportStatusChart) reportStatusChart.destroy();
-    if (reportTrendChart) reportTrendChart.destroy();
     if (noiseCategoryChart) noiseCategoryChart.destroy();
   };
 
@@ -395,19 +383,13 @@ const Analytics = () => {
 
     const { userStats, reportStats, noiseCategories } = dashboardData;
 
-    // 1. User Growth Chart (Line) - Activity Overview
+    // 1. User Growth Chart (Line)
     if (userChartRef.current) {
       const ctx = userChartRef.current.getContext('2d');
       if (userChart) userChart.destroy();
 
       const growthData = userStats.userGrowth || [0, 0, 0, 0, 0, 0, 0];
-      const activityData = userStats.userActivity || [0, 0, 0, 0, 0, 0, 0];
-      const hasData = growthData.some(v => v > 0) || activityData.some(v => v > 0);
-
-      const labels = userStats.activityLabels ||
-        (selectedPeriod === 'daily' ?
-          ['12AM', '3AM', '6AM', '9AM', '12PM', '3PM', '6PM', '9PM'] :
-          ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+      const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
       const chart = new Chart(ctx, {
         type: 'line',
@@ -422,15 +404,6 @@ const Analytics = () => {
               borderWidth: 2,
               fill: true,
               tension: 0.4
-            },
-            {
-              label: 'Reports',
-              data: activityData,
-              borderColor: '#DAA520',
-              backgroundColor: 'rgba(218, 165, 32, 0.1)',
-              borderWidth: 2,
-              fill: true,
-              tension: 0.4
             }
           ]
         },
@@ -442,19 +415,14 @@ const Analytics = () => {
               position: 'top',
               labels: {
                 color: '#333',
-                font: {
-                  size: 12
-                }
+                font: { size: 12 }
               }
             },
             title: {
               display: true,
-              text: `Activity Overview - ${getPeriodTitle()}`,
+              text: `User Growth - ${getPeriodTitle()}`,
               color: '#8B4513',
-              font: {
-                size: 14,
-                weight: 'bold'
-              }
+              font: { size: 14, weight: 'bold' }
             }
           },
           scales: {
@@ -479,8 +447,7 @@ const Analytics = () => {
       const ctx = userTypeChartRef.current.getContext('2d');
       if (userTypeChart) userTypeChart.destroy();
 
-      const hasData = userStats.userByType.some(u => u.count > 0);
-      if (hasData) {
+      if (userStats.userByType.some(u => u.count > 0)) {
         const chart = new Chart(ctx, {
           type: 'pie',
           data: {
@@ -502,19 +469,14 @@ const Analytics = () => {
                 position: 'top',
                 labels: {
                   color: '#333',
-                  font: {
-                    size: 12
-                  }
+                  font: { size: 12 }
                 }
               },
               title: {
                 display: true,
                 text: `User Distribution - ${getPeriodTitle()}`,
                 color: '#8B4513',
-                font: {
-                  size: 14,
-                  weight: 'bold'
-                }
+                font: { size: 14, weight: 'bold' }
               },
               tooltip: {
                 callbacks: {
@@ -534,64 +496,9 @@ const Analytics = () => {
       }
     }
 
-    // 3. User Activity Chart (Bar)
-    if (userActivityChartRef.current && userStats.userActivity) {
-      const ctx = userActivityChartRef.current.getContext('2d');
-      if (userActivityChart) userActivityChart.destroy();
-
-      const hasData = userStats.userActivity.some(v => v > 0);
-      if (hasData) {
-        const chart = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: userStats.activityLabels?.slice(0, 7) || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-            datasets: [{
-              label: 'Reports',
-              data: userStats.userActivity.slice(0, 7) || [],
-              backgroundColor: 'rgba(139, 69, 19, 0.7)',
-              borderColor: '#8B4513',
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                display: false
-              },
-              title: {
-                display: true,
-                text: `${selectedPeriod === 'daily' ? 'Hourly' : 'Daily'} Reports - ${getPeriodTitle()}`,
-                color: '#8B4513',
-                font: {
-                  size: 14,
-                  weight: 'bold'
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  stepSize: 1,
-                  precision: 0,
-                  callback: function (value) {
-                    if (Number.isInteger(value)) return value;
-                  }
-                }
-              }
-            }
-          }
-        });
-        setUserActivityChart(chart);
-      }
-    }
-
-    // 4. Noise Level Chart (Doughnut)
+    // 3. Noise Level Chart (Doughnut)
     if (noiseLevelChartRef.current && reportStats.noiseLevels) {
-      const hasData = reportStats.noiseLevels.some(n => n.count > 0);
-      if (hasData) {
+      if (reportStats.noiseLevels.some(n => n.count > 0)) {
         const ctx = noiseLevelChartRef.current.getContext('2d');
         if (noiseLevelChart) noiseLevelChart.destroy();
 
@@ -621,19 +528,14 @@ const Analytics = () => {
                 position: 'top',
                 labels: {
                   color: '#333',
-                  font: {
-                    size: 12
-                  }
+                  font: { size: 12 }
                 }
               },
               title: {
                 display: true,
                 text: `Noise Level Distribution - ${getPeriodTitle()}`,
                 color: '#8B4513',
-                font: {
-                  size: 14,
-                  weight: 'bold'
-                }
+                font: { size: 14, weight: 'bold' }
               },
               tooltip: {
                 callbacks: {
@@ -653,10 +555,9 @@ const Analytics = () => {
       }
     }
 
-    // 5. Report Status Chart (Pie)
+    // 4. Report Status Chart (Pie)
     if (reportStatusChartRef.current && reportStats.reportStatus) {
-      const hasData = reportStats.reportStatus.some(s => s.count > 0);
-      if (hasData) {
+      if (reportStats.reportStatus.some(s => s.count > 0)) {
         const ctx = reportStatusChartRef.current.getContext('2d');
         if (reportStatusChart) reportStatusChart.destroy();
 
@@ -687,19 +588,14 @@ const Analytics = () => {
                 position: 'top',
                 labels: {
                   color: '#333',
-                  font: {
-                    size: 12
-                  }
+                  font: { size: 12 }
                 }
               },
               title: {
                 display: true,
                 text: `Report Status - ${getPeriodTitle()}`,
                 color: '#8B4513',
-                font: {
-                  size: 14,
-                  weight: 'bold'
-                }
+                font: { size: 14, weight: 'bold' }
               },
               tooltip: {
                 callbacks: {
@@ -719,75 +615,12 @@ const Analytics = () => {
       }
     }
 
-    // 6. Report Trend Chart (Line)
-    if (reportTrendChartRef.current && reportStats.reportTrend) {
-      const hasData = reportStats.reportTrend.some(v => v > 0);
-      if (hasData) {
-        const ctx = reportTrendChartRef.current.getContext('2d');
-        if (reportTrendChart) reportTrendChart.destroy();
-
-        const chart = new Chart(ctx, {
-          type: 'line',
-          data: {
-            labels: reportStats.trendLabels?.slice(0, 7) || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-            datasets: [{
-              label: 'Reports',
-              data: reportStats.reportTrend.slice(0, 7) || [],
-              borderColor: '#8B4513',
-              backgroundColor: 'rgba(139, 69, 19, 0.1)',
-              borderWidth: 2,
-              fill: true,
-              tension: 0.4
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: {
-                  color: '#333',
-                  font: {
-                    size: 12
-                  }
-                }
-              },
-              title: {
-                display: true,
-                text: `Report Trend - ${getPeriodTitle()}`,
-                color: '#8B4513',
-                font: {
-                  size: 14,
-                  weight: 'bold'
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  stepSize: 1,
-                  precision: 0,
-                  callback: function (value) {
-                    if (Number.isInteger(value)) return value;
-                  }
-                }
-              }
-            }
-          }
-        });
-        setReportTrendChart(chart);
-      }
-    }
-
-    // 7. Noise Category Chart (Bar)
+    // 5. Noise Category Chart (Bar)
     if (noiseCategoryChartRef.current && noiseCategories.length > 0) {
-      const ctx = noiseCategoryChartRef.current.getContext('2d');
-      if (noiseCategoryChart) noiseCategoryChart.destroy();
+      if (noiseCategories.some(c => c.count > 0)) {
+        const ctx = noiseCategoryChartRef.current.getContext('2d');
+        if (noiseCategoryChart) noiseCategoryChart.destroy();
 
-      const hasData = noiseCategories.some(c => c.count > 0);
-      if (hasData) {
         const chart = new Chart(ctx, {
           type: 'bar',
           data: {
@@ -804,17 +637,12 @@ const Analytics = () => {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: {
-                display: false
-              },
+              legend: { display: false },
               title: {
                 display: true,
                 text: 'Top Noise Categories',
                 color: '#8B4513',
-                font: {
-                  size: 14,
-                  weight: 'bold'
-                }
+                font: { size: 14, weight: 'bold' }
               }
             },
             scales: {
@@ -836,13 +664,8 @@ const Analytics = () => {
     }
   };
 
-  const openDrawer = () => {
-    setDrawerVisible(true);
-  };
-
-  const closeDrawer = () => {
-    setDrawerVisible(false);
-  };
+  const openDrawer = () => setDrawerVisible(true);
+  const closeDrawer = () => setDrawerVisible(false);
 
   const refreshAnalytics = () => {
     fetchDashboardData();
@@ -961,6 +784,11 @@ const Analytics = () => {
       return selectedMonth.label;
     }
     return selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1);
+  };
+
+  // Function to check if we should show time-based charts (daily/weekly reports and report trend)
+  const shouldShowTimeBasedCharts = () => {
+    return selectedPeriod !== 'monthly';
   };
 
   if (loading) {
@@ -1091,11 +919,11 @@ const Analytics = () => {
             {/* Charts Section */}
             <div className="charts-section">
               <div className="charts-grid">
-                {/* User Charts - Activity Overview */}
+                {/* User Growth Chart */}
                 {dashboardData.userStats && (
                   <div className="chart-card">
                     <div className="chart-header">
-                      <div className="chart-title">Activity Overview</div>
+                      <div className="chart-title">User Growth</div>
                     </div>
                     <div className="chart-container">
                       <canvas ref={userChartRef} />
@@ -1141,32 +969,6 @@ const Analytics = () => {
                     </div>
                     <div className="chart-stats">
                       {renderReportStatusStats()}
-                    </div>
-                  </div>
-                )}
-
-                {/* Daily/Weekly Reports */}
-                {dashboardData.userStats?.userActivity && dashboardData.userStats.userActivity.some(v => v > 0) && (
-                  <div className="chart-card">
-                    <div className="chart-header">
-                      <div className="chart-title">
-                        {selectedPeriod === 'daily' ? 'Hourly Reports' : 'Daily Reports'}
-                      </div>
-                    </div>
-                    <div className="chart-container">
-                      <canvas ref={userActivityChartRef} />
-                    </div>
-                  </div>
-                )}
-
-                {/* Report Trend */}
-                {dashboardData.reportStats?.reportTrend && dashboardData.reportStats.reportTrend.some(v => v > 0) && (
-                  <div className="chart-card">
-                    <div className="chart-header">
-                      <div className="chart-title">Report Trend</div>
-                    </div>
-                    <div className="chart-container">
-                      <canvas ref={reportTrendChartRef} />
                     </div>
                   </div>
                 )}

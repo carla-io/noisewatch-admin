@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import './UserManagement.css';
 import CustomDrawer from './CustomDrawer';
+import { useNavigate } from 'react-router-dom';
 
 const UserManagement = ({ setShowUserModal }) => {
+  // Initialize navigate
+  const navigate = useNavigate();  // <--- MISSING: You need to call useNavigate()
+
   // Drawer state
   const [drawerVisible, setDrawerVisible] = useState(false);
 
@@ -32,6 +36,24 @@ const UserManagement = ({ setShowUserModal }) => {
   const closeDrawer = () => {
     setDrawerVisible(false);
   };
+
+  useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userToken = localStorage.getItem('userToken');
+    const userType = localStorage.getItem('userType');
+
+    if (!isAuthenticated || !userToken || userType !== 'admin') {
+      // Clear any invalid data
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
+      
+      // Redirect to login
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]); // Keep navigate in dependency array
 
   // Fetch users from backend
   const fetchUsers = async () => {

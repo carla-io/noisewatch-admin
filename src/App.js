@@ -10,6 +10,7 @@ import Analytics from './Admin/Analytics';
 import Profile from './Admin/Profile';
 import Notification from './Admin/Notification';
 import Export from './Admin/Export';
+import ProtectedRoute from './ProtectedRoute';
 import './App.css';
 
 function App() {
@@ -17,17 +18,102 @@ function App() {
     <Router>
       <div className="App">
         <Routes>
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          {/* Public Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/dashboard" element={<AdminDashboard />} />
-          <Route path="/admin/users" element={<UserManagement />} />
-          <Route path="/admin/reports" element={<NoiseReports />} />
-          <Route path="/admin/drawer" element={<CustomDrawer />} />
-          <Route path="/admin/analytics" element={<Analytics />} />
-          <Route path="/admin/profile" element={<Profile />} />
-          <Route path="/admin/notification" element={<Notification />} />
-          <Route path="/admin/export" element={<Export />} />
+          
+          {/* Root redirect */}
+          <Route 
+            path="/" 
+            element={
+              localStorage.getItem('isAuthenticated') === 'true' 
+                ? <Navigate to="/dashboard" replace /> 
+                : <Navigate to="/login" replace />
+            } 
+          />
+          
+          {/* Protected Admin Routes */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute>
+                <UserManagement />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/admin/reports"
+            element={
+              <ProtectedRoute>
+                <NoiseReports />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/admin/drawer"
+            element={
+              <ProtectedRoute>
+                <CustomDrawer />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/admin/analytics"
+            element={
+              <ProtectedRoute>
+                <Analytics />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/admin/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/admin/notification"
+            element={
+              <ProtectedRoute>
+                <Notification />
+              </ProtectedRoute>
+            }
+          />
+          
+          <Route
+            path="/admin/export"
+            element={
+              <ProtectedRoute>
+                <Export />
+              </ProtectedRoute>
+            }
+          />
+          
+          {/* Catch all - redirect to appropriate page */}
+          <Route 
+            path="*" 
+            element={
+              localStorage.getItem('isAuthenticated') === 'true'
+                ? <Navigate to="/dashboard" replace />
+                : <Navigate to="/login" replace />
+            } 
+          />
         </Routes>
       </div>
     </Router>

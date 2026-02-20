@@ -121,6 +121,24 @@ const Profile = () => {
     }
   };
 
+  useEffect(() => {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const userToken = localStorage.getItem('userToken');
+    const userType = localStorage.getItem('userType');
+
+    if (!isAuthenticated || !userToken || userType !== 'admin') {
+      // Clear any invalid data
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userData');
+      localStorage.removeItem('isAuthenticated');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userType');
+      
+      // Redirect to login
+      navigate('/login', { replace: true });
+    }
+  }, [navigate]);
+
   // ─── Change Password ──────────────────────────────────────────────────────
   const handleChangePassword = async (e) => {
     e.preventDefault();
