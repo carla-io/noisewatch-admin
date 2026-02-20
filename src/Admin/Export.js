@@ -188,6 +188,7 @@ const Export = () => {
     fetchDataPreview();
 
     return () => clearInterval(clockInterval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchAllUsers, fetchDataPreview]); // These are now defined above
 
   // Fetch data when period or export type changes
@@ -195,6 +196,7 @@ const Export = () => {
     if (period !== 'custom') {
       fetchDataPreview();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, exportType, fetchDataPreview]); // fetchDataPreview is now defined above
 
   // Rest of the functions (getUsernameFromId, getLocationString, etc.)

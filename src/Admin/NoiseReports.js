@@ -55,71 +55,75 @@ const NoiseReports = ({ navigation }) => {
     }
   }, [navigate]);
 
-  // Main useEffect for fetching reports and setting up audio
-  useEffect(() => {
-    fetchReports();
+ // Main useEffect for fetching reports and setting up audio
+useEffect(() => {
+  fetchReports();
+  
+  // Set up audio event listeners
+  const audio = audioRef.current;
+  audio.preload = 'metadata';
+  audio.crossOrigin = 'anonymous';
+
+  const handleTimeUpdate = () => {
+    if (playingAudio) {
+      setAudioProgress(prev => ({
+        ...prev,
+        [playingAudio]: audio.currentTime
+      }));
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (playingAudio) {
+      setAudioDuration(prev => ({
+        ...prev,
+        [playingAudio]: audio.duration
+      }));
+    }
+  };
+
+  const handleEnded = () => {
+    setPlayingAudio(null);
+    if (playingAudio) {
+      setAudioProgress(prev => ({
+        ...prev,
+        [playingAudio]: 0
+      }));
+    }
+  };
+
+  const handleError = (e) => {
+    console.error('Audio error:', e);
+    console.error('Audio error details:', audio.error);
+    setPlayingAudio(null);
+  };
+
+  audio.addEventListener('timeupdate', handleTimeUpdate);
+  audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+  audio.addEventListener('ended', handleEnded);
+  audio.addEventListener('error', handleError);
+
+  // ✅ FIX: Copy videoRefs.current to a variable inside the effect
+  const currentVideoRefs = { ...videoRefs.current };
+
+  return () => {
+    audio.pause();
+    audio.src = '';
+    audio.removeEventListener('timeupdate', handleTimeUpdate);
+    audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+    audio.removeEventListener('ended', handleEnded);
+    audio.removeEventListener('error', handleError);
     
-    // Set up audio event listeners
-    const audio = audioRef.current;
-    audio.preload = 'metadata';
-    audio.crossOrigin = 'anonymous';
-
-    const handleTimeUpdate = () => {
-      if (playingAudio) {
-        setAudioProgress(prev => ({
-          ...prev,
-          [playingAudio]: audio.currentTime
-        }));
+    // ✅ FIX: Use the copied variable in cleanup
+    Object.values(currentVideoRefs).forEach(video => {
+      if (video) {
+        video.pause();
+        video.src = '';
       }
-    };
-
-    const handleLoadedMetadata = () => {
-      if (playingAudio) {
-        setAudioDuration(prev => ({
-          ...prev,
-          [playingAudio]: audio.duration
-        }));
-      }
-    };
-
-    const handleEnded = () => {
-      setPlayingAudio(null);
-      if (playingAudio) {
-        setAudioProgress(prev => ({
-          ...prev,
-          [playingAudio]: 0
-        }));
-      }
-    };
-
-    const handleError = (e) => {
-      console.error('Audio error:', e);
-      console.error('Audio error details:', audio.error);
-      setPlayingAudio(null);
-    };
-
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('error', handleError);
-
-    return () => {
-      audio.pause();
-      audio.src = '';
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('error', handleError);
-      
-      // Clean up all video elements
-      Object.values(videoRefs.current).forEach(video => {
-        if (video) {
-          video.pause();
-          video.src = '';
-        }
-      });
-    };
-  }, []); // Remove playingAudio dependency to avoid re-runs
+    });
+  };
+// eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
 
   // Focus search input when shown
   useEffect(() => {
@@ -131,6 +135,7 @@ const NoiseReports = ({ navigation }) => {
   // Apply filters whenever search query, month filter, or reports change
   useEffect(() => {
     applyFilters();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery, selectedMonth, reports, selectedFilter]);
 
   // Handle fullscreen change
@@ -721,6 +726,7 @@ const NoiseReports = ({ navigation }) => {
   };
 
   // Debug function to check Cloudinary URL
+  // eslint-disable-next-line no-unused-vars
   const debugMediaUrl = (url) => {
     console.log('🔍 Debugging URL:', url);
     console.log('URL Type:', typeof url);

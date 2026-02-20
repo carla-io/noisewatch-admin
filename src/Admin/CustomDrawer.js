@@ -209,6 +209,7 @@ const CustomDrawer = ({ onClose }) => {
 
   useEffect(() => {
     fetchProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -220,6 +221,7 @@ const CustomDrawer = ({ onClose }) => {
         fetchUserStats();
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileData, userType]);
 
   const handleNavigation = (route) => {

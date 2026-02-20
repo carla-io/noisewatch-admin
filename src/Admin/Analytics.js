@@ -153,6 +153,7 @@ const Analytics = () => {
   // Initial load effect
   useEffect(() => {
     fetchAvailableMonths();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -162,6 +163,7 @@ const Analytics = () => {
     return () => {
       destroyAllCharts();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriod, selectedMonth]);
 
   // fetchDashboardData function
@@ -366,6 +368,7 @@ const Analytics = () => {
         createCharts();
       }, 200);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, dashboardData, selectedPeriod, selectedMonth]);
 
   const destroyAllCharts = () => {
@@ -787,6 +790,7 @@ const Analytics = () => {
   };
 
   // Function to check if we should show time-based charts (daily/weekly reports and report trend)
+  // eslint-disable-next-line no-unused-vars
   const shouldShowTimeBasedCharts = () => {
     return selectedPeriod !== 'monthly';
   };

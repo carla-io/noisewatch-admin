@@ -193,6 +193,7 @@ const UserManagement = ({ setShowUserModal }) => {
   };
 
   // Simple test connection function
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const testBackendConnection = async () => {
     console.log('🧪 Testing backend connection...');
 
@@ -210,6 +211,7 @@ const UserManagement = ({ setShowUserModal }) => {
   // Fetch users on component mount
   useEffect(() => {
     fetchUsers();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Refresh users function

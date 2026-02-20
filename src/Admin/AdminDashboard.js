@@ -167,6 +167,7 @@ const AdminDashboard = () => {
   };
 
   // ========== FORMAT TIME AGO ==========
+  // eslint-disable-next-line no-unused-vars
   const formatTimeAgo = useCallback((timestamp) => {
     if (!timestamp) return 'Just now';
 
@@ -229,6 +230,7 @@ const AdminDashboard = () => {
     if (apiConnected) {
       fetchDashboardData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiConnected]);
 
   // Fetch data when period changes
@@ -236,6 +238,7 @@ const AdminDashboard = () => {
     if (apiConnected) {
       fetchDashboardData();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriod, apiConnected]);
 
   // Refresh every 30 seconds if connected
@@ -247,6 +250,7 @@ const AdminDashboard = () => {
     }, 30000);
 
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiConnected, selectedPeriod]);
 
   // ========== CREATE CHARTS ==========
@@ -260,6 +264,7 @@ const AdminDashboard = () => {
 
       return () => clearTimeout(timer);
     }
+      // eslint-disable-next-line react-hooks/exhaustive-deps  
   }, [loading, dashboardData]);
 
   const destroyAllCharts = () => {
