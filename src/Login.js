@@ -217,8 +217,9 @@ const Login = () => {
                 }}
               />
             </div>
-            <h1 className="brand-text">NoiseWatch</h1>
-            <div className="admin-notice">
+<h1 className="brand-text">
+  <span className="noise">Noise</span><span className="watch">Watch</span>
+</h1>            <div className="admin-notice">
               <div className="admin-badge">
                 <span className="badge-icon">⚡</span>
                 <span className="badge-text">Administrative Access</span>
@@ -243,7 +244,7 @@ const Login = () => {
             <form onSubmit={handleSubmit}>
               {/* Header Section inside Form */}
               <div className="header-section">
-                <h1 className="welcome-text">Official Login</h1>
+                <h1 className="welcome-text">OFFICIAL LOGIN</h1>
                 <p className="subtitle">Access the NoiseWatch Administrative Dashboard</p>
               </div>
 

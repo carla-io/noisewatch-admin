@@ -34,14 +34,27 @@
 }
 
 .brand-text {
-  font-size: 1.8rem;
-  font-weight: 700;
+  font-size: 2.2rem;
+  font-weight: 500;
   margin-bottom: 8px;
-  text-shadow: 1px 1px 4px rgba(239, 243, 129, 0.875);
-  background: linear-gradient(135deg, #6B3E1D 0%, #D2691E 50%, #FFD54A 100%);
+  background: linear-gradient(135deg, 
+    #FFB347 0%,
+    #FFD700 50%,
+    #FFE55C 100%
+  );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  background-size: 200% 200%;
+  display: inline-block;
+  
+  animation: shineEffect 5s ease infinite;
+}
+
+@keyframes shineEffect {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .admin-badge {
@@ -91,9 +104,10 @@
 /* Header Section */
 .header-section {
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 25px;
   color: #5D4037;
 }
+
 
 .back-button {
   width: 36px;
@@ -118,19 +132,14 @@
 }
 
 .welcome-text {
-  font-size: 10;
-  font-weight: 800;
-  margin-bottom: 8px;
-  color: transparent;
-  background: linear-gradient(90deg, #5D4037 0%, #D2691E 60%, #FFD54A 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: 0 6px 18px rgba(210,105,30,0.06);
-  letter-spacing: 0.4px;
-  line-height: 1.05;
+  font-size: 10rem; /* SOBRANG LAKI TALAGA */
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  letter-spacing: 3px;
+  line-height: 1.1;
   position: relative;
-  padding-bottom: 6px;
+  padding-bottom: 15px;
 }
 
 .welcome-text::after {
@@ -138,25 +147,21 @@
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: -4px;
-  width: 48%;
-  height: 4px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(139,69,19,0.95), rgba(210,105,30,0.85));
-  box-shadow: 0 6px 18px rgba(210,105,30,0.12);
-  opacity: 0.95;
+  bottom: 0;
+  width: 100px;
+  height: 5px;
+  background: linear-gradient(90deg, #FFD700, #FFA500);
+  border-radius: 5px;
+  box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
 }
 
 .subtitle {
-  font-size: 1.05rem;
-  color: #8D6E63;
-  font-weight: 600;
+  font-size: 1.3rem;
+  color: #FFFFFF;
+  font-weight: 500;
   opacity: 0.95;
-  letter-spacing: 0.2px;
-  margin-bottom: 4px;
-  background: linear-gradient(90deg, #8D6E63, #6B3E1D);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 /* Access Level */

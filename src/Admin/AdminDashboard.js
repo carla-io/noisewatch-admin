@@ -274,52 +274,49 @@ const AdminDashboard = () => {
     if (noiseCategoryChart) noiseCategoryChart.destroy();
   };
 
-  const drawEmptyChart = (canvas, message = 'No reports available for this period') => {
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const width = canvas.width || 400;
-    const height = canvas.height || 250;
+  // FIXED: drawEmptyChart with Assessment Icon (no emoji)
+const drawEmptyChart = (canvas, message = 'No reports available for this period') => {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  // Get the chart container dimensions
+  const chartContainer = canvas.closest('.chart-container');
+  if (chartContainer) {
+    canvas.width = chartContainer.clientWidth;
+    canvas.height = chartContainer.clientHeight;
+  } else {
+    // Fallback dimensions
+    canvas.width = canvas.parentElement?.clientWidth || 400;
+    canvas.height = canvas.parentElement?.clientHeight || 250;
+  }
 
-    ctx.clearRect(0, 0, width, height);
+  const width = canvas.width;
+  const height = canvas.height;
 
-    // Draw a subtle background
-    ctx.fillStyle = '#FDF5E6';
-    ctx.fillRect(0, 0, width, height);
+  ctx.clearRect(0, 0, width, height);
 
-    // Draw a dashed circle for visual interest
-    ctx.beginPath();
-    ctx.arc(width / 2, height / 2 - 20, 60, 0, 2 * Math.PI);
-    ctx.strokeStyle = '#D4B48C';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]); // Reset
+  // Fill the entire canvas with background
+  ctx.fillStyle = '#FDF5E6';
+  ctx.fillRect(0, 0, width, height);
 
-    // Draw icon
-    ctx.font = '48px "Material Icons"';
-    ctx.fillStyle = '#D4B48C';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('📊', width / 2, height / 2 - 20);
+  // Calculate center (using full width/height)
+  const centerX = width / 2;
+  const centerY = height / 2;
 
-    // Draw message
-    ctx.font = 'bold 16px "Inter", sans-serif';
-    ctx.fillStyle = '#8B7355';
-    ctx.fillText('No Reports Yet', width / 2, height / 2 + 30);
+  // Draw Assessment Icon
+  ctx.font = '80px "Material Icons"';
+  ctx.fillStyle = '#D4B48C';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('\uE870', centerX, centerY - 20);
 
-    // Draw sub-message
-    ctx.font = '13px "Inter", sans-serif';
-    ctx.fillStyle = '#A39587';
-    ctx.fillText(message, width / 2, height / 2 + 55);
-
-    // Draw a small decorative element
-    ctx.beginPath();
-    ctx.moveTo(width / 2 - 40, height - 30);
-    ctx.lineTo(width / 2 + 40, height - 30);
-    ctx.strokeStyle = '#D4B48C';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  };
+  // Draw message
+  ctx.font = 'bold 18px "Inter", sans-serif';
+  ctx.fillStyle = '#8B7355';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('No Reports Yet', centerX, centerY + 40);
+};
 
   const createCharts = () => {
     if (!dashboardData) return;
