@@ -950,42 +950,42 @@ const AdminDashboard = () => {
   return (
     <div className="dashboard-container">
       {/* Header */}
-      <div className="dashboard-header">
-        <div className="header-gradient">
-          <div className="header-content">
-            <div className="header-top">
-              <div className="header-left">
-                <button onClick={openDrawer} className="header-button">
-                  <span className="material-icons">menu</span>
-                </button>
-                <div className="header-welcome">
-                  <span className="welcome-text">Welcome back,</span>
-                  <span className="admin-name">{adminName}</span>
-                </div>
-                <div className="real-time-clock">
-                  <span className="material-icons">schedule</span>
-                  <span>{formatTime(currentTime)}</span>
-                </div>
-              </div>
-              <div className="header-right">
-                <button onClick={toggleNotificationModal} className="header-button notification-button">
-                  <span className="material-icons">notifications</span>
-                  {unreadNotifications > 0 && (
-                    <span className="notification-badge">{unreadNotifications}</span>
-                  )}
-                </button>
-                {/* WALA NG LOGOUT BUTTON DITO - nasa CustomDrawer na */}
-              </div>
-            </div>
-            <div className="header-title">
-              <h1>NOISEWATCH</h1>
-              <div className="header-subtitle">
-                Admin Dashboard | {formatDate(currentTime)}
-              </div>
-            </div>
+<div className="dashboard-header">
+  <div className="header-gradient">
+    <div className="header-content">
+      <div className="header-top">
+        <div className="header-left">
+          <button onClick={openDrawer} className="header-button">
+            <span className="material-icons">menu</span>
+          </button>
+          <div className="header-welcome">
+            <span className="welcome-text">Welcome back,</span>
+            <span className="admin-name">{adminName}</span>
+          </div>
+          <div className="real-time-clock">
+            <span className="material-icons">schedule</span>
+            <span>{formatTime(currentTime)}</span>
           </div>
         </div>
+        <div className="header-right">
+          <button onClick={toggleNotificationModal} className="header-button notification-button">
+            <span className="material-icons">notifications</span>
+            {unreadNotifications > 0 && (
+              <span className="notification-badge">{unreadNotifications}</span>
+            )}
+          </button>
+        </div>
       </div>
+      <div className="header-title">
+        <span className="material-icons header-title-icon">insights</span>
+        NOISEWATCH
+      </div>
+      <div className="header-subtitle">
+        ADMIN DASHBOARD | {formatDate(currentTime)}
+      </div>
+    </div>
+  </div>
+</div>
 
       {/* Period Selector */}
       <div className="period-selector">

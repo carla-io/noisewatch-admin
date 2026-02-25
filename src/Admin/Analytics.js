@@ -813,27 +813,30 @@ const Analytics = () => {
 
   return (
     <div className="analytics-container">
-      {/* Header */}
-      <div className="analytics-header">
-        <div className="header-gradient">
-          <div className="header-content">
-            <div className="header-top">
-              <button onClick={openDrawer} className="header-button">
-                <span className="material-icons">menu</span>
-              </button>
-              <div className="header-actions">
-                <button onClick={refreshAnalytics} className="header-button" disabled={loading}>
-                  <span className="material-icons">refresh</span>
-                </button>
-              </div>
-            </div>
-            <div className="header-title">📈 Analytics Dashboard</div>
-            <div className="header-subtitle">
-              Comprehensive insights into user activity and report statistics
-            </div>
-          </div>
+ {/* Header */}
+<div className="analytics-header">
+  <div className="header-gradient">
+    <div className="header-content">
+      <div className="header-top">
+        <button onClick={openDrawer} className="header-button">
+          <span className="material-icons">menu</span>
+        </button>
+        <div className="header-actions">
+          <button onClick={refreshAnalytics} className="header-button" disabled={loading}>
+            <span className="material-icons">refresh</span>
+          </button>
         </div>
       </div>
+      <div className="header-title">
+        <span className="material-icons header-title-icon">analytics</span>
+        ANALYTICS
+      </div>
+      <div className="header-subtitle">
+        Comprehensive insights into user activity and report statistics
+      </div>
+    </div>
+  </div>
+</div>
 
       {/* Error Message */}
       {fetchError && (

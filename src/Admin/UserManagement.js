@@ -566,35 +566,38 @@ const UserManagement = ({ setShowUserModal }) => {
         </div>
       )}
 
-      {/* Header */}
-      <div className="user-management-header">
-        <div className="header-content">
-          <div className="header-top">
-            <button onClick={openDrawer} className="header-button">
-              <span className="material-icons">menu</span>
-            </button>
-            <div className="header-title-section">
-              <div className="header-title">User Management</div>
-              <div className="header-subtitle">
-                Total Users: {users.length} | Showing: {filteredUsers.length}
-                {error && <span style={{ color: 'red', marginLeft: '50px', marginRight: '30px' }}>(Connection Error)</span>}
-              </div>
-            </div>
-            <div className="header-right">
-              <button
-                className="header-button"
-                onClick={refreshUsers}
-                title="Refresh Users"
-              >
-                <span className="material-icons">refresh</span>
-              </button>
-              <button className="header-button">
-                <span className="material-icons">notifications</span>
-              </button>
-            </div>
-          </div>
+  {/* Header */}
+<div className="user-management-header">
+  <div className="header-content">
+    <div className="header-top">
+      <button onClick={openDrawer} className="header-button">
+        <span className="material-icons">menu</span>
+      </button>
+      <div className="header-title-section">
+        <div className="header-title">
+          <span className="material-icons header-title-icon">people</span>
+          USER MANAGEMENT
+        </div>
+        <div className="header-subtitle">
+          TOTAL USERS: {users.length} | SHOWING: {filteredUsers.length}
+          {error && <span className="error-badge">(Connection Error)</span>}
         </div>
       </div>
+      <div className="header-right">
+        <button
+          className="header-button"
+          onClick={refreshUsers}
+          title="Refresh Users"
+        >
+          <span className="material-icons">refresh</span>
+        </button>
+        <button className="header-button" title="Notifications">
+          <span className="material-icons">notifications</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
       {/* Content */}
       <div className="user-management-content">

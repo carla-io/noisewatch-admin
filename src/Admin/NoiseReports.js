@@ -471,51 +471,61 @@ useEffect(() => {
     return current ? current.text : "Response sent.";
   };
 
-  const playAudio = async (audioUri, reportId) => {
-    try {
-      console.log('🎵 Attempting to play audio for report:', reportId);
-      console.log('🔗 Original Cloudinary URL:', audioUri);
-      
-      // If clicking the same audio that's playing, pause it
-      if (playingAudio === reportId && audioRef.current) {
-        console.log('⏸️ Pausing current audio');
-        audioRef.current.pause();
-        setPlayingAudio(null);
-        return;
-      }
-      
-      // Stop any currently playing audio
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.src = '';
-      }
+const playAudio = async (audioUri, reportId) => {
+  try {
+    console.log('🎵 Attempting to play audio for report:', reportId);
+    console.log('🔗 Original Cloudinary URL:', audioUri);
+    
+    // If clicking the same audio that's playing, pause it
+    if (playingAudio === reportId && audioRef.current) {
+      console.log('⏸️ Pausing current audio');
+      audioRef.current.pause();
+      setPlayingAudio(null);
+      return;
+    }
+    
+    // Stop any currently playing audio
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+      // Remove all event listeners
+      audioRef.current.onerror = null;
+      audioRef.current.onloadedmetadata = null;
+      audioRef.current.ontimeupdate = null;
+      audioRef.current.onended = null;
+    }
 
-      // Process Cloudinary URL
-      let processedUrl = audioUri;
-      
-      // If URL doesn't end with .mp3, add it
-      if (!processedUrl.match(/\.(mp3|wav|ogg)$/i)) {
-        processedUrl = processedUrl.replace(/(\.[^.]+)?$/, '.mp3');
-      }
-      
-      // If Cloudinary URL doesn't have /video/upload/, replace with it
-      if (processedUrl.includes('cloudinary.com') && !processedUrl.includes('/video/upload/')) {
-        processedUrl = processedUrl.replace(/\/(image|raw)\/upload\//, '/video/upload/');
-      }
-      
-      console.log('🔗 Processed URL:', processedUrl);
+    // Process Cloudinary URL
+    let processedUrl = audioUri;
+    
+    // If URL doesn't end with .mp3, add it
+    if (!processedUrl.match(/\.(mp3|wav|ogg|m4a)$/i)) {
+      processedUrl = processedUrl.replace(/(\.[^.]+)?$/, '.mp3');
+    }
+    
+    // If Cloudinary URL doesn't have /video/upload/, replace with it
+    if (processedUrl.includes('cloudinary.com') && !processedUrl.includes('/video/upload/')) {
+      processedUrl = processedUrl.replace(/\/(image|raw)\/upload\//, '/video/upload/');
+    }
+    
+    console.log('🔗 Processed URL:', processedUrl);
 
-      // Create new audio element
-      const newAudio = new Audio();
-      audioRef.current = newAudio;
+    // Create new audio element
+    const newAudio = new Audio();
+    audioRef.current = newAudio;
+    
+    // Flag to prevent multiple error handlers
+    let isAlternativeTried = false;
+    
+    // Set up event listeners BEFORE setting src
+    const handleError = (e) => {
+      console.error('❌ Audio error event:', e);
+      console.error('Audio error code:', newAudio.error?.code);
+      console.error('Audio error message:', newAudio.error?.message);
+      console.error('Failed URL:', newAudio.src);
       
-      // Set up event listeners BEFORE setting src
-      newAudio.addEventListener('error', (e) => {
-        console.error('❌ Audio error event:', e);
-        console.error('Audio error code:', newAudio.error?.code);
-        console.error('Audio error message:', newAudio.error?.message);
-        console.error('Failed URL:', processedUrl);
-        
+      // If already tried alternative, don't try again
+      if (isAlternativeTried) {
         let errorMsg = 'Could not play audio. ';
         switch(newAudio.error?.code) {
           case 1: errorMsg += 'Loading was aborted.'; break;
@@ -524,77 +534,119 @@ useEffect(() => {
           case 4: errorMsg += 'Format not supported.'; break;
           default: errorMsg += 'Unknown error.';
         }
-        
-        alert(errorMsg + '\n\nTrying alternative format...');
-        
-        const altUrl = processedUrl.replace('.mp3', '.wav');
-        console.log('🔄 Trying alternative URL:', altUrl);
-        newAudio.src = altUrl;
-        
+        alert(errorMsg);
         setPlayingAudio(null);
-      });
-
-      newAudio.addEventListener('loadedmetadata', () => {
-        console.log('✅ Audio metadata loaded, duration:', newAudio.duration);
-        setAudioDuration(prev => ({
-          ...prev,
-          [reportId]: newAudio.duration
-        }));
-      });
-
-      newAudio.addEventListener('timeupdate', () => {
-        setAudioProgress(prev => ({
-          ...prev,
-          [reportId]: newAudio.currentTime
-        }));
-      });
-
-      newAudio.addEventListener('ended', () => {
-        console.log('⏹️ Audio ended');
-        setPlayingAudio(null);
-        setAudioProgress(prev => ({
-          ...prev,
-          [reportId]: 0
-        }));
-      });
-
-      // Set audio properties
-      newAudio.crossOrigin = 'anonymous';
-      newAudio.preload = 'metadata';
-      
-      // Set the source
-      newAudio.src = processedUrl;
-      
-      console.log('🔧 Audio element setup complete, attempting to load...');
-      
-      // Load and play
-      try {
-        await newAudio.load();
-        console.log('✅ Audio loaded successfully');
-        
-        await newAudio.play();
-        console.log('✅ Audio playing successfully');
-        setPlayingAudio(reportId);
-        
-      } catch (playError) {
-        console.error('❌ Play error:', playError);
-        
-        if (playError.name === 'NotSupportedError') {
-          alert('Audio format not supported by your browser. The file may need to be re-encoded.\n\nURL: ' + processedUrl);
-        } else if (playError.name === 'NotAllowedError') {
-          alert('Autoplay was blocked. Please click play again.');
-        } else {
-          alert('Could not play audio: ' + playError.message);
-        }
-        setPlayingAudio(null);
+        return;
       }
-    } catch (error) {
-      console.error('❌ Error in playAudio function:', error);
-      alert('Could not play audio. Please check console for details.');
+      
+      // Try alternative format
+      isAlternativeTried = true;
+      
+      // Try different formats based on original URL
+      let altUrl = newAudio.src;
+      if (altUrl.includes('.mp3')) {
+        altUrl = altUrl.replace('.mp3', '.wav');
+      } else if (altUrl.includes('.wav')) {
+        altUrl = altUrl.replace('.wav', '.ogg');
+      } else if (altUrl.includes('.ogg')) {
+        altUrl = altUrl.replace('.ogg', '.m4a');
+      } else {
+        altUrl = altUrl.replace(/\.[^/.]+$/, '') + '.mp3';
+      }
+      
+      console.log('🔄 Trying alternative URL:', altUrl);
+      
+      // Remove error handler temporarily to avoid loop
+      newAudio.onerror = null;
+      
+      // Set new source
+      newAudio.src = altUrl;
+      newAudio.load();
+      
+      // Re-attach error handler
+      setTimeout(() => {
+        newAudio.onerror = handleError;
+      }, 100);
+    };
+
+    newAudio.onerror = handleError;
+
+    newAudio.onloadedmetadata = () => {
+      console.log('✅ Audio metadata loaded, duration:', newAudio.duration);
+      setAudioDuration(prev => ({
+        ...prev,
+        [reportId]: newAudio.duration
+      }));
+    };
+
+    newAudio.ontimeupdate = () => {
+      setAudioProgress(prev => ({
+        ...prev,
+        [reportId]: newAudio.currentTime
+      }));
+    };
+
+    newAudio.onended = () => {
+      console.log('⏹️ Audio ended');
+      setPlayingAudio(null);
+      setAudioProgress(prev => ({
+        ...prev,
+        [reportId]: 0
+      }));
+    };
+
+    // Set audio properties
+    newAudio.crossOrigin = 'anonymous';
+    newAudio.preload = 'metadata';
+    
+    // Set the source
+    newAudio.src = processedUrl;
+    
+    console.log('🔧 Audio element setup complete, attempting to load...');
+    
+    // Load and play
+    try {
+      await newAudio.load();
+      console.log('✅ Audio loaded successfully');
+      
+      await newAudio.play();
+      console.log('✅ Audio playing successfully');
+      setPlayingAudio(reportId);
+      
+    } catch (playError) {
+      console.error('❌ Play error:', playError);
+      
+      if (playError.name === 'NotSupportedError') {
+        // Try alternative format
+        if (!isAlternativeTried) {
+          isAlternativeTried = true;
+          const altUrl = processedUrl.replace('.mp3', '.wav');
+          console.log('🔄 Trying alternative URL:', altUrl);
+          newAudio.src = altUrl;
+          try {
+            await newAudio.load();
+            await newAudio.play();
+            setPlayingAudio(reportId);
+            return;
+          } catch (altError) {
+            console.error('❌ Alternative also failed:', altError);
+          }
+        }
+        
+        alert('Audio format not supported by your browser. The file may need to be re-encoded.');
+      } else if (playError.name === 'NotAllowedError') {
+        alert('Autoplay was blocked. Please click play again.');
+      } else {
+        alert('Could not play audio: ' + playError.message);
+      }
       setPlayingAudio(null);
     }
-  };
-
+  } catch (error) {
+    console.error('❌ Error in playAudio function:', error);
+    alert('Could not play audio. Please check console for details.');
+    setPlayingAudio(null);
+  }
+};
   const handleAudioProgress = (reportId, value) => {
     const audio = audioRef.current;
     const duration = audioDuration[reportId] || 0;
@@ -720,6 +772,7 @@ useEffect(() => {
   };
 
   // Test audio with known working URL
+    // eslint-disable-next-line no-unused-vars
   const testAudio = () => {
     const testUrl = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
     playAudio(testUrl, 'test');
@@ -948,70 +1001,46 @@ useEffect(() => {
 
   return (
     <div className="admin-reports-container">
-      {/* Debug button for testing */}
-      {process.env.NODE_ENV === 'development' && (
-        <div className="debug-buttons">
-          <button 
-            onClick={testAudio}
-            className="test-audio-button"
-            title="Test Audio Playback"
-          >
-            🎵 Test Audio
-          </button>
-          <button 
-            onClick={() => {
-              const audioReport = reports.find(r => r.mediaType === 'audio');
-              if (audioReport) {
-                debugMediaUrl(audioReport.mediaUrl);
-              } else {
-                console.log('No audio reports found');
-              }
-            }}
-            className="debug-button"
-            title="Debug Media URLs"
-          >
-            🔍 Debug
-          </button>
-        </div>
-      )}
+    
 
-      {/* Header */}
-      <div className="admin-reports-header">
-        <div className="header-gradient">
-          <div className="header-content">
-            <div className="header-top">
-              <button onClick={openDrawer} className="header-button">
-                <span className="material-icons">menu</span>
-              </button>
-              <div className="header-actions">
-                <button 
-                  onClick={() => setShowSearch(!showSearch)} 
-                  className={`header-icon-button ${showSearch ? 'active' : ''}`}
-                  title="Search reports"
-                >
-                  <span className="material-icons">search</span>
-                </button>
-                <button 
-                  onClick={toggleMonthPicker} 
-                  className={`header-icon-button ${showMonthPicker ? 'active' : ''}`}
-                  title="Filter by month"
-                >
-                  <span className="material-icons">calendar_today</span>
-                </button>
-                <button onClick={onRefresh} className="header-icon-button" disabled={refreshing}>
-                  <span className="material-icons">refresh</span>
-                </button>
-              </div>
-            </div>
-            <div className="header-title">📊 Noise Reports</div>
-            <div className="header-subtitle">
-              {filteredReports.length} {selectedFilter !== 'All' ? selectedFilter : ''} report{filteredReports.length !== 1 ? 's' : ''}
-              {selectedMonth !== 'all' && ` • ${getCurrentMonthLabel()}`}
-              {searchQuery && ` • Search: "${searchQuery}"`}
-            </div>
-          </div>
+     {/* Header */}
+<div className="admin-reports-header">
+  <div className="header-gradient">
+    <div className="header-content">
+      <div className="header-top">
+        <button onClick={openDrawer} className="header-button">
+          <span className="material-icons">menu</span>
+        </button>
+        <div className="header-actions">
+          <button 
+            onClick={() => setShowSearch(!showSearch)} 
+            className={`header-icon-button ${showSearch ? 'active' : ''}`}
+            title="Search reports"
+          >
+            <span className="material-icons">search</span>
+          </button>
+          <button 
+            onClick={toggleMonthPicker} 
+            className={`header-icon-button ${showMonthPicker ? 'active' : ''}`}
+            title="Filter by month"
+          >
+            <span className="material-icons">calendar_today</span>
+          </button>
+          <button onClick={onRefresh} className="header-icon-button" disabled={refreshing}>
+            <span className="material-icons">refresh</span>
+          </button>
         </div>
       </div>
+      <div className="header-title">
+        <span className="material-icons header-title-icon">analytics</span>
+        NOISE REPORTS
+      </div>
+      <div className="header-subtitle">
+        {filteredReports.length} REPORTS
+      </div>
+    </div>
+  </div>
+</div>
 
       {/* Search Bar */}
       {showSearch && (

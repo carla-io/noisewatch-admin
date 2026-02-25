@@ -2,29 +2,47 @@
 .dashboard-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #FDF5E6 0%, #FEF9E7 100%);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+}
+
+/* ========== MATERIAL ICONS ========== */
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* ========== HEADER ========== */
 .dashboard-header {
-  background: linear-gradient(135deg, #3E2C23, #5D4A36);
-  padding: 20px 0 40px;
-  border-bottom-left-radius: 28px;
-  border-bottom-right-radius: 28px;
-  box-shadow: 0 10px 30px rgba(62, 44, 35, 0.2);
   position: relative;
-  overflow: hidden;
+  background: linear-gradient(135deg, #3E2C23, #5D4A36);
+  padding-top: 24px;
+  padding-bottom: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .header-gradient {
-  position: relative;
-  z-index: 2;
+  padding: 0 20px;
 }
 
 .header-content {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0 30px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .header-top {
@@ -32,8 +50,7 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid rgba(211, 84, 0, 0.3);
+  width: 100%;
 }
 
 .header-left {
@@ -50,22 +67,25 @@
 
 .header-button {
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(211, 84, 0, 0.3);
-  border-radius: 8px;
-  padding: 10px 18px;
-  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  color: #D4AC0D;
+  transition: all 0.3s ease;
   display: flex;
   align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-weight: 500;
+  justify-content: center;
 }
 
 .header-button:hover {
-  background: rgba(211, 84, 0, 0.3);
-  border-color: #D35400;
-  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+.header-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .header-welcome {
@@ -75,7 +95,6 @@
   padding: 8px 16px;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 100px;
-  border: 1px solid rgba(211, 84, 0, 0.3);
 }
 
 .welcome-text {
@@ -99,7 +118,6 @@
   color: white;
   font-family: monospace;
   font-size: 0.95rem;
-  border: 1px solid rgba(211, 84, 0, 0.3);
 }
 
 .notification-button {
@@ -123,26 +141,186 @@
   padding: 0 5px;
 }
 
+/* PERFECTLY CENTERED HEADER TITLE - GAYA SA NOISEREPORTS */
 .header-title {
-  text-align: center;
-}
-
-.header-title h1 {
-  font-size: 2.2rem;
-  font-weight: 800;
-  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  font-size: 3.5rem;
+  font-weight: 900;
+  color: #FFFFFF;
   margin-bottom: 10px;
   letter-spacing: 2px;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+  width: 100%;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.header-title-icon {
+  font-size: 48px;
+  color: #F39C12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .header-subtitle {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.95rem;
+  font-size: 1.2rem;
+  color: #F39C12;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
+  text-align: center;
+  width: 100%;
+  display: block;
+  margin: 0 auto;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  line-height: 1.4;
 }
 
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+  .header-title {
+    font-size: 3rem;
+    gap: 12px;
+  }
+  
+  .header-title-icon {
+    font-size: 42px;
+  }
+  
+  .header-subtitle {
+    font-size: 1.1rem;
+    letter-spacing: 1.8px;
+  }
+}
+
+@media (max-width: 992px) {
+  .header-title {
+    font-size: 2.8rem;
+    gap: 10px;
+  }
+  
+  .header-title-icon {
+    font-size: 38px;
+  }
+  
+  .header-subtitle {
+    font-size: 1rem;
+    letter-spacing: 1.5px;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-content {
+    padding: 0 20px;
+  }
+
+  .header-top {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .header-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .header-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .header-title {
+    font-size: 2.5rem;
+    gap: 12px;
+    letter-spacing: 1.5px;
+  }
+  
+  .header-title-icon {
+    font-size: 36px;
+  }
+  
+  .header-subtitle {
+    font-size: 1rem;
+    letter-spacing: 1.5px;
+  }
+}
+
+@media (max-width: 600px) {
+  .header-title {
+    font-size: 2.2rem;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  
+  .header-title-icon {
+    font-size: 32px;
+  }
+  
+  .header-subtitle {
+    font-size: 0.9rem;
+    letter-spacing: 1.2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-gradient {
+    padding: 0 16px;
+  }
+  
+  .header-title {
+    font-size: 2rem;
+    gap: 10px;
+    letter-spacing: 1px;
+    flex-wrap: wrap;
+  }
+
+  .header-title-icon {
+    font-size: 30px;
+  }
+  
+  .header-subtitle {
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+  }
+}
+
+@media (max-width: 360px) {
+  .header-title {
+    font-size: 1.8rem;
+    gap: 8px;
+  }
+  
+  .header-title-icon {
+    font-size: 28px;
+  }
+  
+  .header-subtitle {
+    font-size: 0.8rem;
+    letter-spacing: 0.8px;
+  }
+}
+
+/* For very large screens */
+@media (min-width: 1600px) {
+  .header-title {
+    font-size: 4rem;
+    gap: 18px;
+    letter-spacing: 3px;
+  }
+
+  .header-title-icon {
+    font-size: 56px;
+  }
+
+  .header-subtitle {
+    font-size: 1.4rem;
+    letter-spacing: 2.5px;
+  }
+}
 /* ========== PERIOD SELECTOR ========== */
 .period-selector {
   max-width: 1400px;
@@ -1123,6 +1301,20 @@
     justify-content: flex-end;
   }
 
+  .header-title h1 {
+    font-size: 1.8rem;
+    gap: 8px;
+  }
+
+  .header-title-icon {
+    font-size: 30px;
+  }
+
+  .header-subtitle {
+    font-size: 0.85rem;
+    flex-wrap: wrap;
+  }
+
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1158,12 +1350,24 @@
 }
 
 @media (max-width: 480px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
   .header-title h1 {
     font-size: 1.5rem;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .header-title-icon {
+    font-size: 26px;
+  }
+
+  .header-subtitle {
+    font-size: 0.75rem;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
   }
   
   .activity-item {

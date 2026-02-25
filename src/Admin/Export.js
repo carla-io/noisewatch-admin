@@ -566,39 +566,40 @@ const Export = () => {
 
   return (
     <div className="export-reports-container">
-      {/* Header */}
-      <div className="export-reports-header">
-        <div className="header-gradient">
-          <div className="header-content">
-            <div className="header-top">
-              <div className="header-left">
-                <button onClick={openDrawer} className="header-button">
-                  <span className="material-icons">menu</span>
-                </button>
-                <div className="header-welcome">
-                  <span className="welcome-text">Welcome back,</span>
-                  <span className="admin-name">{adminName}</span>
-                </div>
-                <div className="real-time-clock">
-                  <span className="material-icons">schedule</span>
-                  <span>{formatTime(currentTime)}</span>
-                </div>
-              </div>
-              <div className="header-right">
-                <button onClick={handleLogout} className="header-button">
-                  <span className="material-icons">logout</span>
-                </button>
-              </div>
-            </div>
-            <div className="header-title">
-              <h1>📤 Export Reports</h1>
-              <div className="header-subtitle">
-                Export noise reports and user data | {formatFullDate(currentTime)}
-              </div>
-            </div>
+{/* Header */}
+<div className="export-reports-header">
+  <div className="header-gradient">
+    <div className="header-content">
+      <div className="header-top">
+        <div className="header-left">
+          <button onClick={openDrawer} className="header-button">
+            <span className="material-icons">menu</span>
+          </button>
+          <div className="header-welcome">
+            <span className="welcome-text">Welcome back,</span>
+            <span className="admin-name">{adminName}</span>
+          </div>
+          <div className="real-time-clock">
+            <span className="material-icons">schedule</span>
+            <span>{formatTime(currentTime)}</span>
           </div>
         </div>
+        <div className="header-right">
+          <button onClick={handleLogout} className="header-button">
+            <span className="material-icons">logout</span>
+          </button>
+        </div>
       </div>
+      <div className="header-title">
+        <span className="material-icons header-title-icon">file_download</span>
+        EXPORT REPORTS
+      </div>
+      <div className="header-subtitle">
+        Export noise reports and user data | {formatFullDate(currentTime)}
+      </div>
+    </div>
+  </div>
+</div>
 
       {/* Main Content */}
       <div className="export-content">

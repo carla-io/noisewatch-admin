@@ -1,8 +1,8 @@
 /* ========== NOTIFICATIONS CONTAINER ========== */
 .notifications-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #FDF5E6 0%, #FEF9E7 100%);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+ min-height: 100vh;
+  background: #F5E6D3;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
 }
 
 /* ========== HEADER ========== */
@@ -102,17 +102,29 @@
   border: 1px solid rgba(211, 84, 0, 0.3);
 }
 
+/* FIXED: Header title with icon alignment */
 .header-title {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
 .header-title h1 {
   font-size: 2.2rem;
   font-weight: 800;
   color: white;
-  margin-bottom: 10px;
+  margin: 0;
   letter-spacing: 2px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.header-title-icon {
+  font-size: 32px;
+  color: #F39C12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .header-subtitle {
@@ -120,6 +132,43 @@
   font-size: 0.95rem;
   text-transform: uppercase;
   letter-spacing: 1px;
+  padding-left: 44px; /* Aligns with the text, accounting for icon width + gap */
+}
+
+/* Responsive adjustments for header */
+@media (max-width: 768px) {
+  .header-title h1 {
+    font-size: 1.8rem;
+  }
+  
+  .header-title-icon {
+    font-size: 28px;
+  }
+  
+  .header-subtitle {
+    font-size: 0.85rem;
+    padding-left: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-title {
+    gap: 8px;
+  }
+  
+  .header-title h1 {
+    font-size: 1.5rem;
+    letter-spacing: 1px;
+  }
+  
+  .header-title-icon {
+    font-size: 26px;
+  }
+  
+  .header-subtitle {
+    font-size: 0.8rem;
+    padding-left: 34px;
+  }
 }
 
 /* ========== CONTROLS BAR ========== */
