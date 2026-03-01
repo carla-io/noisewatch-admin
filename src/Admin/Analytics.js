@@ -11,28 +11,30 @@ const Analytics = () => {
   const navigate = useNavigate();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [selectedPeriod, setSelectedPeriod] = useState('monthly');
+  const [selectedPeriod, setSelectedPeriod] = useState('weekly');
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [availableMonths, setAvailableMonths] = useState([]);
   const [dashboardData, setDashboardData] = useState(null);
   const [fetchError, setFetchError] = useState(null);
 
-  // Refs for charts - removed userActivityChartRef and reportTrendChartRef
+  // Refs for charts
   const userChartRef = useRef(null);
   const userTypeChartRef = useRef(null);
   const noiseLevelChartRef = useRef(null);
   const reportStatusChartRef = useRef(null);
   const noiseCategoryChartRef = useRef(null);
+  const reportTrendChartRef = useRef(null);
 
-  // Chart instances - removed userActivityChart and reportTrendChart
+  // Chart instances
   const [userChart, setUserChart] = useState(null);
   const [userTypeChart, setUserTypeChart] = useState(null);
   const [noiseLevelChart, setNoiseLevelChart] = useState(null);
   const [reportStatusChart, setReportStatusChart] = useState(null);
   const [noiseCategoryChart, setNoiseCategoryChart] = useState(null);
+  const [reportTrendChart, setReportTrendChart] = useState(null);
 
   // API endpoint
-  const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
   // Authentication check
   useEffect(() => {
@@ -121,32 +123,7 @@ const Analytics = () => {
 
     } catch (error) {
       console.error('❌ Error fetching months:', error);
-      const fallbackMonths = [];
-      const now = new Date();
-
-      for (let i = 0; i < 6; i++) {
-        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const year = date.getFullYear();
-        const month = date.getMonth();
-        const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
-        const monthLabel = date.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long'
-        });
-
-        fallbackMonths.push({
-          key: monthKey,
-          label: monthLabel,
-          year: year,
-          month: month,
-          timestamp: date.getTime()
-        });
-      }
-
-      setAvailableMonths(fallbackMonths);
-      if (!selectedMonth) {
-        setSelectedMonth(fallbackMonths[0]);
-      }
+      setFetchError('Failed to load available months');
     }
   };
 
@@ -180,193 +157,58 @@ const Analytics = () => {
         return;
       }
 
-      const possibleEndpoints = [
-        `${API_BASE_URL}/analytics/dashboard`,
-        `${API_BASE_URL}/api/analytics/dashboard`,
-        `${API_BASE_URL}/analytics/stats`,
-        `${API_BASE_URL}/api/analytics/stats`
-      ];
-
-      let url = '';
-      let response = null;
-      let data = null;
-
-      for (const endpoint of possibleEndpoints) {
-        try {
-          const testUrl = `${endpoint}?period=${selectedPeriod}`;
-          console.log(`🔄 Trying endpoint: ${testUrl}`);
-
-          const testResponse = await fetch(testUrl, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json'
-            }
-          });
-
-          if (testResponse.ok) {
-            const testData = await testResponse.json();
-            if (testData.success || testData.userStats || testData.reportStats) {
-              console.log(`✅ Found working endpoint: ${endpoint}`);
-              url = endpoint;
-              response = testResponse;
-              data = testData;
-              break;
-            }
-          }
-        } catch (e) {
-          console.log(`❌ Endpoint ${endpoint} failed:`, e.message);
-        }
+      // Construct URL with period parameter
+      let url = `${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`;
+      
+      // Add month filter if monthly is selected
+      if (selectedPeriod === 'monthly' && selectedMonth) {
+        const year = selectedMonth.year;
+        const month = selectedMonth.month + 1; // JavaScript months are 0-based
+        url += `&month=${month}&year=${year}`;
       }
 
-      if (!response) {
-        if (selectedPeriod === 'monthly' && selectedMonth) {
-          const year = selectedMonth.year;
-          const month = selectedMonth.month;
-          const startDate = new Date(year, month, 1);
-          const endDate = new Date(year, month + 1, 0);
+      console.log(`📊 Fetching dashboard data from: ${url}`);
 
-          url = `${API_BASE_URL}/analytics/dashboard?period=custom&startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`;
-        } else {
-          url = `${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`;
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         }
+      });
 
-        console.log(`📊 Fetching dashboard data from: ${url}`);
-
-        response = await fetch(url, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            localStorage.clear();
-            navigate('/login', { replace: true });
-            return;
-          }
-          throw new Error(`HTTP error! status: ${response.status}`);
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.clear();
+          navigate('/login', { replace: true });
+          return;
         }
-
-        data = await response.json();
+        if (response.status === 404) {
+          throw new Error('Analytics endpoint not found. Please check the API URL.');
+        }
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      if (data) {
-        console.log('✅ Dashboard data received:', data);
+      const data = await response.json();
+      console.log('✅ Dashboard data received:', data);
 
-        const transformedData = {
-          success: data.success || true,
-          period: data.period || selectedPeriod,
-          userStats: data.userStats || {
-            totalUsers: data.totalUsers || 0,
-            activeUsers: data.activeUsers || 0,
-            newUsers: data.newUsers || 0,
-            userGrowth: data.userGrowth || [0, 0, 0, 0, 0, 0, 0],
-            userByType: data.userByType || [
-              { type: 'user', count: 0 },
-              { type: 'admin', count: 0 }
-            ]
-          },
-          reportStats: data.reportStats || {
-            totalReports: data.totalReports || 0,
-            periodReports: data.periodReports || 0,
-            resolvedReports: data.resolvedReports || 0,
-            noiseLevels: data.noiseLevels || [
-              { level: 'green', count: 0, color: '#4CAF50', percentage: 0 },
-              { level: 'yellow', count: 0, color: '#FFC107', percentage: 0 },
-              { level: 'red', count: 0, color: '#F44336', percentage: 0 }
-            ],
-            reportStatus: data.reportStatus || [
-              { status: 'pending', count: 0, color: '#FFC107', percentage: 0 },
-              { status: 'monitoring', count: 0, color: '#2196F3', percentage: 0 },
-              { status: 'resolved', count: 0, color: '#4CAF50', percentage: 0 },
-              { status: 'action_required', count: 0, color: '#F44336', percentage: 0 }
-            ]
-          },
-          noiseCategories: data.noiseCategories || [
-            { name: 'Music', count: 0, color: '#8B4513' },
-            { name: 'Vehicle', count: 0, color: '#DAA520' },
-            { name: 'Construction', count: 0, color: '#B8860B' },
-            { name: 'Party', count: 0, color: '#8B7355' },
-            { name: 'Animal', count: 0, color: '#E67E22' }
-          ],
-          recentActivity: data.recentActivity || []
-        };
-
-        setDashboardData(transformedData);
-      } else {
-        throw new Error('Failed to load data');
-      }
+      setDashboardData(data);
 
     } catch (error) {
       console.error('❌ Error fetching dashboard data:', error);
       setFetchError(error.message);
-
-      if (process.env.NODE_ENV === 'development') {
-        setDashboardData(getSampleData(selectedPeriod));
-      }
+      setDashboardData(null);
     } finally {
       setLoading(false);
     }
   };
 
-  // Sample data for development
-  const getSampleData = (period) => {
-    const getRandomArray = (length, max) => {
-      return Array.from({ length }, () => Math.floor(Math.random() * max) + 1);
-    };
-
-    return {
-      success: true,
-      period: period,
-      userStats: {
-        totalUsers: 1250,
-        activeUsers: 890,
-        newUsers: 45,
-        userGrowth: getRandomArray(7, 20),
-        userByType: [
-          { type: 'user', count: 1150 },
-          { type: 'admin', count: 100 }
-        ]
-      },
-      reportStats: {
-        totalReports: 3420,
-        periodReports: 450,
-        resolvedReports: 280,
-        noiseLevels: [
-          { level: 'green', count: 1500, color: '#4CAF50', percentage: 44 },
-          { level: 'yellow', count: 1200, color: '#FFC107', percentage: 35 },
-          { level: 'red', count: 720, color: '#F44336', percentage: 21 }
-        ],
-        reportStatus: [
-          { status: 'pending', count: 150, color: '#FFC107', percentage: 33 },
-          { status: 'monitoring', count: 120, color: '#2196F3', percentage: 27 },
-          { status: 'resolved', count: 280, color: '#4CAF50', percentage: 62 },
-          { status: 'action_required', count: 45, color: '#F44336', percentage: 10 }
-        ]
-      },
-      noiseCategories: [
-        { name: 'Music', count: 850, color: '#8B4513' },
-        { name: 'Vehicle', count: 620, color: '#DAA520' },
-        { name: 'Construction', count: 540, color: '#B8860B' },
-        { name: 'Party', count: 380, color: '#8B7355' },
-        { name: 'Animal', count: 290, color: '#E67E22' }
-      ],
-      recentActivity: [
-        { id: 1, type: 'report', user: 'John Doe', action: 'submitted a noise report', time: '5 min ago', location: 'Barangay Hall' },
-        { id: 2, type: 'registration', user: 'Jane Smith', action: 'registered as new user', time: '15 min ago' },
-        { id: 3, type: 'report', user: 'Mike Johnson', action: 'submitted a noise report', time: '25 min ago', location: 'Market Area' },
-        { id: 4, type: 'report', user: 'Sarah Wilson', action: 'submitted a noise report', time: '35 min ago', location: 'Residential Area' }
-      ]
-    };
-  };
-
   useEffect(() => {
     if (!loading && dashboardData) {
       destroyAllCharts();
+      // Small timeout to ensure DOM is ready
       setTimeout(() => {
         createCharts();
-      }, 200);
+      }, 100);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, dashboardData, selectedPeriod, selectedMonth]);
@@ -377,38 +219,67 @@ const Analytics = () => {
     if (noiseLevelChart) noiseLevelChart.destroy();
     if (reportStatusChart) reportStatusChart.destroy();
     if (noiseCategoryChart) noiseCategoryChart.destroy();
+    if (reportTrendChart) reportTrendChart.destroy();
   };
 
   const createCharts = () => {
     if (!dashboardData) return;
 
-    console.log('📊 Creating charts with data:', dashboardData);
+    console.log('📊 Creating charts with real data:', dashboardData);
 
     const { userStats, reportStats, noiseCategories } = dashboardData;
 
-    // 1. User Growth Chart (Line)
+    // 1. User Growth/Activity Chart (Line)
     if (userChartRef.current) {
       const ctx = userChartRef.current.getContext('2d');
       if (userChart) userChart.destroy();
 
-      const growthData = userStats.userGrowth || [0, 0, 0, 0, 0, 0, 0];
-      const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const growthData = userStats?.userGrowth || [];
+      const activityData = userStats?.userActivity || [];
+      const labels = userStats?.activityLabels || getDefaultLabels(selectedPeriod);
 
+      const datasets = [];
+      
+      if (growthData.length > 0 && growthData.some(val => val > 0)) {
+        datasets.push({
+          label: 'New Users',
+          data: growthData,
+          borderColor: '#8B4513',
+          backgroundColor: 'rgba(139, 69, 19, 0.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          yAxisID: 'y'
+        });
+      }
+      
+      if (activityData.length > 0 && activityData.some(val => val > 0)) {
+        datasets.push({
+          label: 'Reports',
+          data: activityData,
+          borderColor: '#DAA520',
+          backgroundColor: 'rgba(218, 165, 32, 0.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          yAxisID: 'y1'
+        });
+      }
+
+      // Always create chart, even with empty datasets
       const chart = new Chart(ctx, {
         type: 'line',
         data: {
           labels: labels,
-          datasets: [
-            {
-              label: 'New Users',
-              data: growthData,
-              borderColor: '#8B4513',
-              backgroundColor: 'rgba(139, 69, 19, 0.1)',
-              borderWidth: 2,
-              fill: true,
-              tension: 0.4
-            }
-          ]
+          datasets: datasets.length > 0 ? datasets : [{
+            label: 'No Data',
+            data: Array(labels.length).fill(0),
+            borderColor: '#CCCCCC',
+            backgroundColor: 'rgba(200, 200, 200, 0.1)',
+            borderWidth: 1,
+            fill: true,
+            tension: 0.4
+          }]
         },
         options: {
           responsive: true,
@@ -423,7 +294,278 @@ const Analytics = () => {
             },
             title: {
               display: true,
-              text: `User Growth - ${getPeriodTitle()}`,
+              text: `User & Report Activity - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold' }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: 'New Users'
+              },
+              ticks: {
+                stepSize: 1,
+                precision: 0,
+                callback: function (value) {
+                  if (Number.isInteger(value)) return value;
+                }
+              }
+            },
+            y1: {
+              beginAtZero: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: 'Reports'
+              },
+              grid: {
+                drawOnChartArea: false
+              },
+              ticks: {
+                stepSize: 1,
+                precision: 0,
+                callback: function (value) {
+                  if (Number.isInteger(value)) return value;
+                }
+              }
+            }
+          }
+        }
+      });
+      setUserChart(chart);
+    }
+
+    // 2. User Type Chart (Pie)
+    if (userTypeChartRef.current) {
+      const ctx = userTypeChartRef.current.getContext('2d');
+      if (userTypeChart) userTypeChart.destroy();
+
+      const hasData = userStats?.userByType?.some(u => u.count > 0) || false;
+      
+      const chart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: hasData 
+            ? userStats.userByType.map(u => u.type === 'user' ? 'Regular Users' : 'Admin Users')
+            : ['No Data'],
+          datasets: [{
+            data: hasData 
+              ? userStats.userByType.map(u => u.count)
+              : [1],
+            backgroundColor: hasData ? ['#DAA520', '#8B4513'] : ['#CCCCCC'],
+            borderColor: hasData ? ['#C69500', '#6B3510'] : ['#AAAAAA'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#333',
+                font: { size: 12 }
+              }
+            },
+            title: {
+              display: true,
+              text: `User Distribution - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold' }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  if (!hasData) return 'No data available';
+                  const label = context.label || '';
+                  const value = context.raw || 0;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                  return `${label}: ${value} (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+      setUserTypeChart(chart);
+    }
+
+    // 3. Noise Level Chart (Doughnut)
+    if (noiseLevelChartRef.current) {
+      const ctx = noiseLevelChartRef.current.getContext('2d');
+      if (noiseLevelChart) noiseLevelChart.destroy();
+
+      const hasData = reportStats?.noiseLevels?.some(n => n.count > 0) || false;
+      
+      const chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: hasData 
+            ? reportStats.noiseLevels.map(n => n.level.charAt(0).toUpperCase() + n.level.slice(1))
+            : ['No Data'],
+          datasets: [{
+            data: hasData 
+              ? reportStats.noiseLevels.map(n => n.count)
+              : [1],
+            backgroundColor: hasData 
+              ? reportStats.noiseLevels.map(n => n.color)
+              : ['#CCCCCC'],
+            borderColor: hasData 
+              ? reportStats.noiseLevels.map(n => {
+                  if (n.level === 'green') return '#388E3C';
+                  if (n.level === 'yellow') return '#F57C00';
+                  return '#D32F2F';
+                })
+              : ['#AAAAAA'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#333',
+                font: { size: 12 }
+              }
+            },
+            title: {
+              display: true,
+              text: `Noise Level Distribution - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold' }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  if (!hasData) return 'No data available';
+                  const label = context.label || '';
+                  const value = context.raw || 0;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                  return `${label}: ${value} reports (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+      setNoiseLevelChart(chart);
+    }
+
+    // 4. Report Status Chart (Pie)
+    if (reportStatusChartRef.current) {
+      const ctx = reportStatusChartRef.current.getContext('2d');
+      if (reportStatusChart) reportStatusChart.destroy();
+
+      const hasData = reportStats?.reportStatus?.some(s => s.count > 0) || false;
+      
+      const chart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: hasData 
+            ? reportStats.reportStatus.map(r =>
+                r.status.replace('_', ' ').charAt(0).toUpperCase() +
+                r.status.replace('_', ' ').slice(1)
+              )
+            : ['No Data'],
+          datasets: [{
+            data: hasData 
+              ? reportStats.reportStatus.map(r => r.count)
+              : [1],
+            backgroundColor: hasData 
+              ? reportStats.reportStatus.map(r => r.color)
+              : ['#CCCCCC'],
+            borderColor: hasData 
+              ? reportStats.reportStatus.map(r => {
+                  if (r.status === 'resolved') return '#388E3C';
+                  if (r.status === 'monitoring') return '#1976D2';
+                  if (r.status === 'pending') return '#F57C00';
+                  return '#D32F2F';
+                })
+              : ['#AAAAAA'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#333',
+                font: { size: 12 }
+              }
+            },
+            title: {
+              display: true,
+              text: `Report Status - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold' }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  if (!hasData) return 'No data available';
+                  const label = context.label || '';
+                  const value = context.raw || 0;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                  return `${label}: ${value} reports (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+      setReportStatusChart(chart);
+    }
+
+    // 5. Noise Category Chart (Bar)
+    if (noiseCategoryChartRef.current) {
+      const ctx = noiseCategoryChartRef.current.getContext('2d');
+      if (noiseCategoryChart) noiseCategoryChart.destroy();
+
+      const hasData = noiseCategories?.some(c => c.count > 0) || false;
+      
+      const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: hasData 
+            ? noiseCategories.slice(0, 6).map(c => c.name)
+            : ['No Data'],
+          datasets: [{
+            label: 'Number of Reports',
+            data: hasData 
+              ? noiseCategories.slice(0, 6).map(c => c.count)
+              : [0],
+            backgroundColor: hasData 
+              ? noiseCategories.slice(0, 6).map(c => c.color || '#8B4513')
+              : ['#CCCCCC'],
+            borderColor: hasData 
+              ? noiseCategories.slice(0, 6).map(c => c.color || '#8B4513')
+              : ['#AAAAAA'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            title: {
+              display: true,
+              text: `Top Noise Categories - ${getPeriodTitle()}`,
               color: '#8B4513',
               font: { size: 14, weight: 'bold' }
             }
@@ -442,228 +584,86 @@ const Analytics = () => {
           }
         }
       });
-      setUserChart(chart);
+      setNoiseCategoryChart(chart);
     }
 
-    // 2. User Type Chart (Pie)
-    if (userTypeChartRef.current && userStats.userByType) {
-      const ctx = userTypeChartRef.current.getContext('2d');
-      if (userTypeChart) userTypeChart.destroy();
+    // 6. Report Trend Chart (Line)
+    if (reportTrendChartRef.current) {
+      const ctx = reportTrendChartRef.current.getContext('2d');
+      if (reportTrendChart) reportTrendChart.destroy();
 
-      if (userStats.userByType.some(u => u.count > 0)) {
-        const chart = new Chart(ctx, {
-          type: 'pie',
-          data: {
-            labels: userStats.userByType.map(u =>
-              u.type === 'user' ? 'Regular Users' : 'Admin Users'
-            ),
-            datasets: [{
-              data: userStats.userByType.map(u => u.count),
-              backgroundColor: ['#DAA520', '#8B4513'],
-              borderColor: ['#C69500', '#6B3510'],
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: {
-                  color: '#333',
-                  font: { size: 12 }
-                }
-              },
-              title: {
-                display: true,
-                text: `User Distribution - ${getPeriodTitle()}`,
-                color: '#8B4513',
-                font: { size: 14, weight: 'bold' }
-              },
-              tooltip: {
-                callbacks: {
-                  label: function (context) {
-                    const label = context.label || '';
-                    const value = context.raw || 0;
-                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-                    return `${label}: ${value} (${percentage}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-        setUserTypeChart(chart);
-      }
-    }
+      const trendData = reportStats?.reportTrend || [];
+      const labels = reportStats?.trendLabels || getDefaultLabels(selectedPeriod);
+      const hasData = trendData.some(val => val > 0);
 
-    // 3. Noise Level Chart (Doughnut)
-    if (noiseLevelChartRef.current && reportStats.noiseLevels) {
-      if (reportStats.noiseLevels.some(n => n.count > 0)) {
-        const ctx = noiseLevelChartRef.current.getContext('2d');
-        if (noiseLevelChart) noiseLevelChart.destroy();
-
-        const chart = new Chart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels: reportStats.noiseLevels.map(n =>
-              n.level.charAt(0).toUpperCase() + n.level.slice(1)
-            ),
-            datasets: [{
-              data: reportStats.noiseLevels.map(n => n.count),
-              backgroundColor: reportStats.noiseLevels.map(n => n.color),
-              borderColor: reportStats.noiseLevels.map(n => {
-                if (n.level === 'green') return '#388E3C';
-                if (n.level === 'yellow') return '#F57C00';
-                return '#D32F2F';
-              }),
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '60%',
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: {
-                  color: '#333',
-                  font: { size: 12 }
-                }
-              },
-              title: {
-                display: true,
-                text: `Noise Level Distribution - ${getPeriodTitle()}`,
-                color: '#8B4513',
-                font: { size: 14, weight: 'bold' }
-              },
-              tooltip: {
-                callbacks: {
-                  label: function (context) {
-                    const label = context.label || '';
-                    const value = context.raw || 0;
-                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-                    return `${label}: ${value} reports (${percentage}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-        setNoiseLevelChart(chart);
-      }
-    }
-
-    // 4. Report Status Chart (Pie)
-    if (reportStatusChartRef.current && reportStats.reportStatus) {
-      if (reportStats.reportStatus.some(s => s.count > 0)) {
-        const ctx = reportStatusChartRef.current.getContext('2d');
-        if (reportStatusChart) reportStatusChart.destroy();
-
-        const chart = new Chart(ctx, {
-          type: 'pie',
-          data: {
-            labels: reportStats.reportStatus.map(r =>
-              r.status.replace('_', ' ').charAt(0).toUpperCase() +
-              r.status.replace('_', ' ').slice(1)
-            ),
-            datasets: [{
-              data: reportStats.reportStatus.map(r => r.count),
-              backgroundColor: reportStats.reportStatus.map(r => r.color),
-              borderColor: reportStats.reportStatus.map(r => {
-                if (r.status === 'resolved') return '#388E3C';
-                if (r.status === 'monitoring') return '#1976D2';
-                if (r.status === 'pending') return '#F57C00';
-                return '#D32F2F';
-              }),
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: {
-                  color: '#333',
-                  font: { size: 12 }
-                }
-              },
-              title: {
-                display: true,
-                text: `Report Status - ${getPeriodTitle()}`,
-                color: '#8B4513',
-                font: { size: 14, weight: 'bold' }
-              },
-              tooltip: {
-                callbacks: {
-                  label: function (context) {
-                    const label = context.label || '';
-                    const value = context.raw || 0;
-                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-                    return `${label}: ${value} reports (${percentage}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-        setReportStatusChart(chart);
-      }
-    }
-
-    // 5. Noise Category Chart (Bar)
-    if (noiseCategoryChartRef.current && noiseCategories.length > 0) {
-      if (noiseCategories.some(c => c.count > 0)) {
-        const ctx = noiseCategoryChartRef.current.getContext('2d');
-        if (noiseCategoryChart) noiseCategoryChart.destroy();
-
-        const chart = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: noiseCategories.slice(0, 6).map(c => c.name),
-            datasets: [{
-              label: 'Number of Reports',
-              data: noiseCategories.slice(0, 6).map(c => c.count),
-              backgroundColor: noiseCategories.slice(0, 6).map(c => c.color || '#8B4513'),
-              borderColor: noiseCategories.slice(0, 6).map(c => c.color || '#8B4513'),
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              title: {
-                display: true,
-                text: 'Top Noise Categories',
-                color: '#8B4513',
-                font: { size: 14, weight: 'bold' }
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Report Trend',
+            data: hasData ? trendData : Array(labels.length).fill(0),
+            borderColor: hasData ? '#F44336' : '#CCCCCC',
+            backgroundColor: hasData ? 'rgba(244, 67, 54, 0.1)' : 'rgba(200, 200, 200, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#333',
+                font: { size: 12 }
               }
             },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  stepSize: 1,
-                  precision: 0,
-                  callback: function (value) {
-                    if (Number.isInteger(value)) return value;
-                  }
+            title: {
+              display: true,
+              text: `Report Trend - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold' }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                precision: 0,
+                callback: function (value) {
+                  if (Number.isInteger(value)) return value;
                 }
               }
             }
           }
+        }
+      });
+      setReportTrendChart(chart);
+    }
+  };
+
+  // Get default labels based on period (only used when API doesn't provide labels)
+  const getDefaultLabels = (period) => {
+    switch (period) {
+      case 'daily':
+        return Array.from({ length: 24 }, (_, i) => {
+          const hour = i;
+          return hour === 0 ? '12 AM' :
+            hour === 12 ? '12 PM' :
+              hour < 12 ? `${hour} AM` : `${hour - 12} PM`;
         });
-        setNoiseCategoryChart(chart);
-      }
+      case 'weekly':
+        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      case 'monthly':
+        return Array.from({ length: 30 }, (_, i) => `${i + 1}`);
+      case 'yearly':
+        return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      default:
+        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     }
   };
 
@@ -750,6 +750,7 @@ const Analytics = () => {
     </div>
   );
 
+  // FIXED: Handle location object properly
   const renderRecentActivityList = () => (
     <div className="activity-list">
       {dashboardData?.recentActivity?.length > 0 ? (
@@ -769,14 +770,28 @@ const Analytics = () => {
                 {activity.user} {activity.action}
                 {activity.reason && `: ${activity.reason}`}
               </div>
-              {activity.location && <div className="activity-location">{activity.location}</div>}
+              {/* FIXED: Check if location is an object or string */}
+              {activity.location && (
+                <div className="activity-location">
+                  {typeof activity.location === 'object' 
+                    ? activity.location.address || activity.location.formattedAddress || 'Location available'
+                    : activity.location}
+                </div>
+              )}
+              {activity.noiseLevel && (
+                <div className="activity-noise-level">
+                  Noise Level: <span className={`noise-badge ${activity.noiseLevel}`}>
+                    {activity.noiseLevel}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         ))
       ) : (
         <div className="no-activity">
           <span className="material-icons">info</span>
-          <div>No recent activity</div>
+          <div>No recent activity for this period</div>
         </div>
       )}
     </div>
@@ -787,12 +802,6 @@ const Analytics = () => {
       return selectedMonth.label;
     }
     return selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1);
-  };
-
-  // Function to check if we should show time-based charts (daily/weekly reports and report trend)
-  // eslint-disable-next-line no-unused-vars
-  const shouldShowTimeBasedCharts = () => {
-    return selectedPeriod !== 'monthly';
   };
 
   if (loading) {
@@ -813,30 +822,30 @@ const Analytics = () => {
 
   return (
     <div className="analytics-container">
- {/* Header */}
-<div className="analytics-header">
-  <div className="header-gradient">
-    <div className="header-content">
-      <div className="header-top">
-        <button onClick={openDrawer} className="header-button">
-          <span className="material-icons">menu</span>
-        </button>
-        <div className="header-actions">
-          <button onClick={refreshAnalytics} className="header-button" disabled={loading}>
-            <span className="material-icons">refresh</span>
-          </button>
+      {/* Header */}
+      <div className="analytics-header">
+        <div className="header-gradient">
+          <div className="header-content">
+            <div className="header-top">
+              <button onClick={openDrawer} className="header-button">
+                <span className="material-icons">menu</span>
+              </button>
+              <div className="header-actions">
+                <button onClick={refreshAnalytics} className="header-button" disabled={loading}>
+                  <span className="material-icons">refresh</span>
+                </button>
+              </div>
+            </div>
+            <div className="header-title">
+              <span className="material-icons header-title-icon">analytics</span>
+              ANALYTICS DASHBOARD
+            </div>
+            <div className="header-subtitle">
+              Real-time insights into user activity and report statistics
+            </div>
+          </div>
         </div>
       </div>
-      <div className="header-title">
-        <span className="material-icons header-title-icon">analytics</span>
-        ANALYTICS
-      </div>
-      <div className="header-subtitle">
-        Comprehensive insights into user activity and report statistics
-      </div>
-    </div>
-  </div>
-</div>
 
       {/* Error Message */}
       {fetchError && (
@@ -851,7 +860,7 @@ const Analytics = () => {
           gap: '10px'
         }}>
           <span className="material-icons">error</span>
-          <span>Error loading data: {fetchError}. {process.env.NODE_ENV === 'development' && 'Using sample data for development.'}</span>
+          <span>Error loading data: {fetchError}</span>
         </div>
       )}
 
@@ -910,6 +919,23 @@ const Analytics = () => {
           <div className="loading-container">
             <div className="loading-spinner large"></div>
             <div className="loading-text">No data available</div>
+            {fetchError && (
+              <button 
+                onClick={refreshAnalytics} 
+                className="retry-button"
+                style={{
+                  marginTop: '20px',
+                  padding: '10px 20px',
+                  backgroundColor: '#8B4513',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '5px',
+                  cursor: 'pointer'
+                }}
+              >
+                Retry
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -919,81 +945,87 @@ const Analytics = () => {
               {renderStatCard('Active Users', dashboardData.userStats?.activeUsers, 'person', '#DAA520')}
               {renderStatCard('New Users', dashboardData.userStats?.newUsers, 'person_add', '#B8860B')}
               {renderStatCard('Total Reports', dashboardData.reportStats?.totalReports, 'description', '#8B7355')}
-              {renderStatCard('Period Reports', dashboardData.reportStats?.periodReports, 'assignment', '#E67E22')}
+              {renderStatCard(`${getPeriodTitle()} Reports`, dashboardData.reportStats?.periodReports, 'assignment', '#E67E22')}
               {renderStatCard('Resolved Reports', dashboardData.reportStats?.resolvedReports || 0, 'check_circle', '#4CAF50')}
             </div>
 
-            {/* Charts Section */}
+            {/* Charts Section - All charts are always visible */}
             <div className="charts-section">
               <div className="charts-grid">
-                {/* User Growth Chart */}
-                {dashboardData.userStats && (
-                  <div className="chart-card">
-                    <div className="chart-header">
-                      <div className="chart-title">User Growth</div>
-                    </div>
-                    <div className="chart-container">
-                      <canvas ref={userChartRef} />
-                    </div>
+                {/* User Growth/Activity Chart - Always visible */}
+                <div className="chart-card full-width">
+                  <div className="chart-header">
+                    <div className="chart-title">User & Report Activity</div>
                   </div>
-                )}
+                  <div className="chart-container" style={{ height: '300px' }}>
+                    <canvas ref={userChartRef} />
+                  </div>
+                </div>
 
-                {/* User Distribution */}
-                {dashboardData.userStats?.userByType && dashboardData.userStats.userByType.some(u => u.count > 0) && (
-                  <div className="chart-card">
+                {/* Two column layout for pie charts */}
+                <div className="charts-row">
+                  {/* User Distribution - Always visible */}
+                  <div className="chart-card half-width">
                     <div className="chart-header">
                       <div className="chart-title">User Distribution</div>
                     </div>
-                    <div className="chart-container">
+                    <div className="chart-container" style={{ height: '250px' }}>
                       <canvas ref={userTypeChartRef} />
                     </div>
                   </div>
-                )}
 
-                {/* Noise Level Distribution */}
-                {dashboardData.reportStats?.noiseLevels && dashboardData.reportStats.noiseLevels.some(n => n.count > 0) && (
-                  <div className="chart-card">
-                    <div className="chart-header">
-                      <div className="chart-title">Noise Level Distribution</div>
-                    </div>
-                    <div className="chart-container">
-                      <canvas ref={noiseLevelChartRef} />
-                    </div>
-                    <div className="chart-stats">
-                      {renderNoiseLevelStats()}
-                    </div>
-                  </div>
-                )}
-
-                {/* Report Status Distribution */}
-                {dashboardData.reportStats?.reportStatus && dashboardData.reportStats.reportStatus.some(s => s.count > 0) && (
-                  <div className="chart-card">
+                  {/* Report Status Distribution - Always visible */}
+                  <div className="chart-card half-width">
                     <div className="chart-header">
                       <div className="chart-title">Report Status Distribution</div>
                     </div>
-                    <div className="chart-container">
+                    <div className="chart-container" style={{ height: '250px' }}>
                       <canvas ref={reportStatusChartRef} />
                     </div>
                     <div className="chart-stats">
                       {renderReportStatusStats()}
                     </div>
                   </div>
-                )}
+                </div>
 
-                {/* Noise Categories */}
-                {dashboardData.noiseCategories?.length > 0 && dashboardData.noiseCategories.some(c => c.count > 0) && (
-                  <div className="chart-card">
+                {/* Another two column layout */}
+                <div className="charts-row">
+                  {/* Noise Level Distribution - Always visible */}
+                  <div className="chart-card half-width">
+                    <div className="chart-header">
+                      <div className="chart-title">Noise Level Distribution</div>
+                    </div>
+                    <div className="chart-container" style={{ height: '250px' }}>
+                      <canvas ref={noiseLevelChartRef} />
+                    </div>
+                    <div className="chart-stats">
+                      {renderNoiseLevelStats()}
+                    </div>
+                  </div>
+
+                  {/* Noise Categories - Always visible */}
+                  <div className="chart-card half-width">
                     <div className="chart-header">
                       <div className="chart-title">Noise Categories</div>
                     </div>
-                    <div className="chart-container">
+                    <div className="chart-container" style={{ height: '250px' }}>
                       <canvas ref={noiseCategoryChartRef} />
                     </div>
                     <div className="chart-stats">
                       {renderNoiseCategoryStats()}
                     </div>
                   </div>
-                )}
+                </div>
+
+                {/* Report Trend Chart - Always visible */}
+                <div className="chart-card full-width">
+                  <div className="chart-header">
+                    <div className="chart-title">Report Trend</div>
+                  </div>
+                  <div className="chart-container" style={{ height: '250px' }}>
+                    <canvas ref={reportTrendChartRef} />
+                  </div>
+                </div>
               </div>
             </div>
 

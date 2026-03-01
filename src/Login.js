@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import './Login.css';
 
 // Use environment variable or default to localhost:5000
-const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
 // Loading Modal Component
 const LoadingModal = ({ isOpen, message = "Authenticating..." }) => {

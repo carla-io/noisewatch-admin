@@ -3,7 +3,7 @@ import './CustomDrawer.css';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
 // Custom Logout Confirmation Modal Component
 const LogoutModal = ({ isOpen, onClose, onConfirm }) => {

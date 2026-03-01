@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './Profile.css';
 
-const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
 const Profile = () => {
   const [profileData, setProfileData] = useState(null);

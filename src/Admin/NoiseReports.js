@@ -34,7 +34,7 @@ const NoiseReports = ({ navigation }) => {
   const searchInputRef = useRef(null);
 
   // API endpoint - use the deployed backend
-  const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
   // ✅ ADD THIS AUTHENTICATION CHECK
   useEffect(() => {

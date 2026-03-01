@@ -440,6 +440,190 @@
   color: #FFF;
 }
 
+/* ========== SORT BUTTON ========== */
+.sort-button {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  border: 2px solid #D4AC0D;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #FFF, #F9F5F0);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  position: relative;
+  overflow: hidden;
+  font-weight: 600;
+  min-width: 140px;
+}
+
+.sort-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(212, 172, 13, 0.1), rgba(139, 69, 19, 0.1));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.sort-button:hover::before {
+  opacity: 1;
+}
+
+.sort-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  border-color: #8B4513;
+}
+
+.sort-button-active {
+  background: linear-gradient(135deg, #D4AC0D, #8B4513);
+  border-color: #654321;
+}
+
+.sort-button-active .sort-button-text {
+  color: #FFF;
+}
+
+.sort-button-text {
+  margin-left: 8px;
+  font-size: 14px;
+  color: #8B4513;
+  font-weight: 600;
+  position: relative;
+  z-index: 1;
+}
+
+/* ========== SORT DROPDOWN - UPDATED WITH CLEAR INDICATORS ========== */
+.sort-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  backdrop-filter: blur(5px);
+  animation: fadeIn 0.3s ease;
+}
+
+.sort-dropdown {
+  background: #FFF;
+  border-radius: 20px;
+  margin: 20px;
+  max-height: 80vh;
+  min-width: 350px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  border: 3px solid #D4AC0D;
+  overflow: hidden;
+  animation: slideUp 0.3s ease;
+}
+
+.sort-content {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.sort-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sort-section-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #8B4513;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 3px solid #D4AC0D;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.sort-group {
+  background: #F9F5F0;
+  border-radius: 15px;
+  padding: 15px;
+  border: 2px solid #E8D8C3;
+  transition: all 0.3s ease;
+}
+
+.sort-group:hover {
+  border-color: #D4AC0D;
+  box-shadow: 0 4px 12px rgba(139, 69, 19, 0.1);
+}
+
+.sort-group-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: #8B4513;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sort-group-label::before {
+  content: '';
+  width: 4px;
+  height: 18px;
+  background: linear-gradient(to bottom, #D4AC0D, #8B4513);
+  border-radius: 2px;
+}
+
+.sort-options-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sort-option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px;
+  background: white;
+  border: 2px solid #D4B48C;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5D4A36;
+}
+
+.sort-option-btn .material-icons {
+  font-size: 18px;
+  color: #8B4513;
+  transition: all 0.3s ease;
+}
+
+.sort-option-btn:hover {
+  background: rgba(212, 172, 13, 0.1);
+  border-color: #8B4513;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(139, 69, 19, 0.2);
+}
+
+.sort-option-btn.active {
+  background: linear-gradient(135deg, #D4AC0D, #8B4513);
+  border-color: #654321;
+  color: white;
+}
+
+.sort-option-btn.active .material-icons {
+  color: white;
+}
+
 /* ========== ACTION BUTTONS ========== */
 .action-buttons {
   display: flex;
@@ -575,6 +759,10 @@
 .header-date,
 .header-actions {
   padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
 /* User Row - 5 columns with proper alignment */
@@ -770,33 +958,33 @@
 }
 
 .badge-purple {
-  background: linear-gradient(135deg, #010002, #340c60);
-  border-color: #9333EA;
-  color: #6B21A8;
+  background: linear-gradient(135deg, #8B4513, #D4AC0D);
+  border-color: #D4AC0D;
+  color: #FFFFFF;
 }
 
 .badge-blue {
-  background: linear-gradient(135deg, #DBEAFE, #BFDBFE);
-  border-color: #3B82F6;
-  color: #1E40AF;
+  background: linear-gradient(135deg, #5D4A36, #8B7355);
+  border-color: #D4AC0D;
+  color: #FFFFFF;
 }
 
 .badge-gray {
-  background: linear-gradient(135deg, #3b5e02, #05793f);
-  border-color: #9CA3AF;
-  color: #4B5563;
+  background: linear-gradient(135deg, #3E2C23, #5D4A36);
+  border-color: #8B7355;
+  color: #FFFFFF;
 }
 
 .badge-green {
-  background: linear-gradient(135deg, #0a4a03, #046618);
-  border-color: #10B981;
-  color: #065F46;
+  background: linear-gradient(135deg, #2E7D32, #4CAF50);
+  border-color: #4CAF50;
+  color: #FFFFFF;
 }
 
 .badge-orange {
-  background: linear-gradient(135deg, #440101, #fd7474);
-  border-color: #F97316;
-  color: #9A3412;
+  background: linear-gradient(135deg, #B85C1A, #F39C12);
+  border-color: #F39C12;
+  color: #FFFFFF;
 }
 
 /* ========== USER ACTION BUTTONS ========== */
@@ -1037,6 +1225,27 @@
   font-weight: 700;
   position: relative;
   z-index: 1;
+}
+
+/* ========== HEADER SORT BUTTONS ========== */
+.header-sort-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #8B4513;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-sort-btn:hover {
+  background: rgba(139, 69, 19, 0.1);
+  transform: scale(1.1);
 }
 
 /* ========== LOADING CONTAINER ========== */
@@ -1408,6 +1617,55 @@
   margin-right: 8px;
 }
 
+/* ========== ALIGNED COLOR PALETTE ========== */
+/* Updated filter and sort buttons to match theme */
+.filter-button-active,
+.sort-button-active {
+  background: linear-gradient(135deg, #D4AC0D, #8B4513);
+  border-color: #654321;
+}
+
+.filter-button-text-active,
+.sort-button-active .sort-button-text {
+  color: #FFF;
+}
+
+/* Updated modal buttons */
+.btn-danger {
+  background: linear-gradient(135deg, #EF4444, #DC2626) !important;
+  border-color: #B91C1C !important;
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #10B981, #059669) !important;
+  border-color: #065F46 !important;
+}
+
+/* Updated active filters */
+.filter-tag {
+  background: linear-gradient(135deg, #F5E6D3, #E8D8C3);
+  border: 2px solid #D4AC0D;
+}
+
+.filter-tag-text {
+  color: #8B4513;
+}
+
+/* Updated selected checkbox */
+.checkbox-selected {
+  background: #8B4513;
+  border-color: #8B4513;
+}
+
+/* Updated header sort button colors */
+.header-sort-btn {
+  color: #8B4513;
+}
+
+.header-sort-btn:hover {
+  background: rgba(139, 69, 19, 0.1);
+}
+
 /* ========== RESPONSIVE DESIGN ========== */
 @media (max-width: 768px) {
   .header-content {
@@ -1462,6 +1720,23 @@
     align-items: stretch;
   }
 
+  .sort-button,
+  .filter-button {
+    flex: 1;
+    min-width: auto;
+    justify-content: center;
+  }
+  
+  .sort-button-text,
+  .filter-button-text {
+    display: none;
+  }
+  
+  .sort-button-active .material-icons,
+  .filter-button-active .material-icons {
+    color: #FFF;
+  }
+
   /* Mobile: Stack columns */
   .users-list-header {
     display: none;
@@ -1506,6 +1781,10 @@
   .action-buttons {
     flex-direction: column;
   }
+  
+  .sort-options-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1533,10 +1812,11 @@
     padding: 16px;
   }
 
-  .filter-dropdown {
+  .filter-dropdown,
+  .sort-dropdown {
     margin: 10px;
     min-width: auto;
-    width: calc(100vw - 20px);
+    width: calc(100vw - 40px);
   }
 
   .filter-actions {
@@ -1556,12 +1836,23 @@
     width: 95%;
     margin: 10px;
   }
+  
+  .users-list-header {
+    font-size: 12px;
+  }
+  
+  .header-sort-btn {
+    font-size: 12px;
+    margin-left: 2px;
+  }
 }
 
 /* ========== FOCUS STYLES FOR ACCESSIBILITY ========== */
 .header-button:focus,
 .filter-button:focus,
+.sort-button:focus,
 .filter-option:focus,
+.sort-option-btn:focus,
 .btn-text:focus,
 .btn-primary:focus,
 .search-input:focus {
@@ -1575,6 +1866,8 @@
   .user-row,
   .header-button,
   .filter-button,
+  .sort-button,
+  .sort-option-btn,
   .btn-primary,
   .filter-option,
   .stat-card,
@@ -1584,7 +1877,8 @@
   }
 
   .loading-spinner,
-  .empty-state-icon {
+  .empty-state-icon,
+  .warning-icon {
     animation: none;
   }
 
@@ -1598,24 +1892,28 @@
 
 /* ========== SCROLLBAR STYLING ========== */
 .users-list-content::-webkit-scrollbar,
-.filter-content::-webkit-scrollbar {
+.filter-content::-webkit-scrollbar,
+.sort-content::-webkit-scrollbar {
   width: 8px;
 }
 
 .users-list-content::-webkit-scrollbar-track,
-.filter-content::-webkit-scrollbar-track {
+.filter-content::-webkit-scrollbar-track,
+.sort-content::-webkit-scrollbar-track {
   background: rgba(139, 69, 19, 0.1);
   border-radius: 4px;
 }
 
 .users-list-content::-webkit-scrollbar-thumb,
-.filter-content::-webkit-scrollbar-thumb {
+.filter-content::-webkit-scrollbar-thumb,
+.sort-content::-webkit-scrollbar-thumb {
   background: linear-gradient(135deg, #8B4513, #D2691E);
   border-radius: 4px;
 }
 
 .users-list-content::-webkit-scrollbar-thumb:hover,
-.filter-content::-webkit-scrollbar-thumb:hover {
+.filter-content::-webkit-scrollbar-thumb:hover,
+.sort-content::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(135deg, #D2691E, #CD853F);
 }
 
@@ -1625,7 +1923,8 @@
   .user-management-header,
   .search-container,
   .action-buttons,
-  .filter-button {
+  .filter-button,
+  .sort-button {
     display: none;
   }
 

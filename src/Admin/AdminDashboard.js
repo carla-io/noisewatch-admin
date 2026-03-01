@@ -17,7 +17,7 @@ const AdminDashboard = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [adminName, setAdminName] = useState('');
 
-  // Data states - using dashboardData from new analytics route
+  // Data states
   const [dashboardData, setDashboardData] = useState(null);
   const [recentActivity, setRecentActivity] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -25,22 +25,22 @@ const AdminDashboard = () => {
   const [fetchError, setFetchError] = useState(null);
   const [apiConnected, setApiConnected] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState('weekly');
+  
+  // State for top locations
+  const [topLocations, setTopLocations] = useState([]);
 
-  // Chart refs
-  const noiseLevelChartRef = useRef(null);
-  const reportStatusChartRef = useRef(null);
-  const dailyReportsChartRef = useRef(null);
-  const noiseCategoryChartRef = useRef(null);
+  // Analytics chart refs
+  const userChartRef = useRef(null);
+  const userTypeChartRef = useRef(null);
+  const reportTrendChartRef = useRef(null);
 
-  // Chart instances
-  const [noiseLevelChart, setNoiseLevelChart] = useState(null);
-  const [reportStatusChart, setReportStatusChart] = useState(null);
-  const [dailyReportsChart, setDailyReportsChart] = useState(null);
-  const [noiseCategoryChart, setNoiseCategoryChart] = useState(null);
-  const [noiseCategories, setNoiseCategories] = useState([]);
+  // Analytics chart instances
+  const [userChart, setUserChart] = useState(null);
+  const [userTypeChart, setUserTypeChart] = useState(null);
+  const [reportTrendChart, setReportTrendChart] = useState(null);
 
-  // API URL - single source of truth
-  const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+  // API URL
+  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
   // Period options
   const periods = [
@@ -57,68 +57,317 @@ const AdminDashboard = () => {
     const userType = localStorage.getItem('userType');
 
     if (!isAuthenticated || !userToken || userType !== 'admin') {
-      // Clear any invalid data
       localStorage.removeItem('userToken');
       localStorage.removeItem('userData');
       localStorage.removeItem('isAuthenticated');
       localStorage.removeItem('userId');
       localStorage.removeItem('userType');
-      
-      // Redirect to login
       navigate('/login', { replace: true });
     }
   }, [navigate]);
 
-  // ========== FETCH DASHBOARD DATA ==========
-  const fetchDashboardData = async () => {
-    if (!apiConnected) return;
-
-    try {
-      setRefreshing(true);
-      setFetchError(null);
-
-      console.log(`📊 Fetching dashboard data for period: ${selectedPeriod}`);
-      console.log(`Using API: ${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`);
-
-      const response = await fetch(`${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`);
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch dashboard data: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (data.success) {
-        console.log('✅ Dashboard data received:', data);
-        setDashboardData(data);
-
-        // Set noise categories for charts
-        if (data.noiseCategories) {
-          setNoiseCategories(data.noiseCategories);
-        }
-
-        // Set recent activity
-        if (data.recentActivity) {
-          setRecentActivity(data.recentActivity);
-        }
-
-        // Generate notifications from recent activity
-        generateNotifications(data.recentActivity);
-      } else {
-        throw new Error(data.error || 'Failed to load data');
-      }
-
-    } catch (error) {
-      console.error('❌ Error fetching dashboard data:', error);
-      setFetchError(error.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+  // ========== PROCESS TOP LOCATIONS ==========
+  const processTopLocations = useCallback((activities) => {
+    if (!activities || activities.length === 0) {
+      setTopLocations([]);
+      return;
     }
-  };
+
+    // Filter only report activities with location
+    const reportLocations = activities
+      .filter(activity => activity.type === 'report' && activity.location)
+      .map(activity => ({
+        location: typeof activity.location === 'object' 
+          ? activity.location.address || activity.location.formattedAddress || 'Unknown Location'
+          : activity.location,
+        count: 1
+      }));
+
+    // Count occurrences of each location
+    const locationCounts = {};
+    reportLocations.forEach(item => {
+      const loc = item.location;
+      locationCounts[loc] = (locationCounts[loc] || 0) + 1;
+    });
+
+    // Convert to array and sort by count
+    const sortedLocations = Object.entries(locationCounts)
+      .map(([location, count]) => ({ location, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5); // Get top 5
+
+    setTopLocations(sortedLocations);
+  }, []);
+
+  // ========== DESTROY ALL CHARTS ==========
+  const destroyAllCharts = useCallback(() => {
+    if (userChart) userChart.destroy();
+    if (userTypeChart) userTypeChart.destroy();
+    if (reportTrendChart) reportTrendChart.destroy();
+  }, [userChart, userTypeChart, reportTrendChart]);
+
+  // ========== GET DEFAULT LABELS ==========
+  const getDefaultLabels = useCallback((period) => {
+    switch (period) {
+      case 'daily':
+        return Array.from({ length: 24 }, (_, i) => {
+          const hour = i;
+          return hour === 0 ? '12 AM' :
+            hour === 12 ? '12 PM' :
+              hour < 12 ? `${hour} AM` : `${hour - 12} PM`;
+        });
+      case 'weekly':
+        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      case 'monthly':
+        return Array.from({ length: 30 }, (_, i) => `${i + 1}`);
+      case 'yearly':
+        return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      default:
+        return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    }
+  }, []);
+
+  // ========== GET PERIOD TITLE ==========
+  const getPeriodTitle = useCallback(() => {
+    return selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1);
+  }, [selectedPeriod]);
+
+  // ========== CREATE CHARTS ==========
+  const createCharts = useCallback(() => {
+    if (!dashboardData) return;
+
+    const { userStats, reportStats } = dashboardData;
+
+    // 1. User Growth/Activity Chart (Line)
+    if (userChartRef.current) {
+      const ctx = userChartRef.current.getContext('2d');
+      if (userChart) userChart.destroy();
+
+      const growthData = userStats?.userGrowth || [];
+      const activityData = userStats?.userActivity || [];
+      const labels = userStats?.activityLabels || getDefaultLabels(selectedPeriod);
+
+      const datasets = [];
+      
+      if (growthData.length > 0 && growthData.some(val => val > 0)) {
+        datasets.push({
+          label: 'New Users',
+          data: growthData,
+          borderColor: '#8B4513',
+          backgroundColor: 'rgba(139, 69, 19, 0.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          yAxisID: 'y'
+        });
+      }
+      
+      if (activityData.length > 0 && activityData.some(val => val > 0)) {
+        datasets.push({
+          label: 'Reports',
+          data: activityData,
+          borderColor: '#DAA520',
+          backgroundColor: 'rgba(218, 165, 32, 0.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          yAxisID: 'y1'
+        });
+      }
+
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: datasets.length > 0 ? datasets : [{
+            label: 'No Data',
+            data: Array(labels.length).fill(0),
+            borderColor: '#CCCCCC',
+            backgroundColor: 'rgba(200, 200, 200, 0.1)',
+            borderWidth: 1,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#333',
+                font: { size: 12 }
+              }
+            },
+            title: {
+              display: true,
+              text: `👥 User & Report Activity - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold', family: "'Inter', sans-serif" }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: 'New Users'
+              },
+              ticks: {
+                stepSize: 1,
+                precision: 0,
+                callback: function (value) {
+                  if (Number.isInteger(value)) return value;
+                }
+              }
+            },
+            y1: {
+              beginAtZero: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: 'Reports'
+              },
+              grid: {
+                drawOnChartArea: false
+              },
+              ticks: {
+                stepSize: 1,
+                precision: 0,
+                callback: function (value) {
+                  if (Number.isInteger(value)) return value;
+                }
+              }
+            }
+          }
+        }
+      });
+      setUserChart(chart);
+    }
+
+    // 2. User Type Chart (Pie)
+    if (userTypeChartRef.current) {
+      const ctx = userTypeChartRef.current.getContext('2d');
+      if (userTypeChart) userTypeChart.destroy();
+
+      const hasData = userStats?.userByType?.some(u => u.count > 0) || false;
+      
+      const chart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: hasData 
+            ? userStats.userByType.map(u => u.type === 'user' ? 'Regular Users' : 'Admin Users')
+            : ['No Data'],
+          datasets: [{
+            data: hasData 
+              ? userStats.userByType.map(u => u.count)
+              : [1],
+            backgroundColor: hasData ? ['#DAA520', '#8B4513'] : ['#CCCCCC'],
+            borderColor: hasData ? ['#C69500', '#6B3510'] : ['#AAAAAA'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#333',
+                font: { size: 12, family: "'Inter', sans-serif" }
+              }
+            },
+            title: {
+              display: true,
+              text: `👤 User Distribution - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold', family: "'Inter', sans-serif" }
+            },
+            tooltip: {
+              backgroundColor: '#3E2C23',
+              titleColor: '#FDF5E6',
+              bodyColor: '#FDF5E6',
+              callbacks: {
+                label: function (context) {
+                  if (!hasData) return 'No data available';
+                  const label = context.label || '';
+                  const value = context.raw || 0;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                  return `${label}: ${value} (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+      setUserTypeChart(chart);
+    }
+
+    // 3. Report Trend Chart (Line)
+    if (reportTrendChartRef.current) {
+      const ctx = reportTrendChartRef.current.getContext('2d');
+      if (reportTrendChart) reportTrendChart.destroy();
+
+      const trendData = reportStats?.reportTrend || [];
+      const labels = reportStats?.trendLabels || getDefaultLabels(selectedPeriod);
+      const hasData = trendData.some(val => val > 0);
+
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Report Trend',
+            data: hasData ? trendData : Array(labels.length).fill(0),
+            borderColor: hasData ? '#F44336' : '#CCCCCC',
+            backgroundColor: hasData ? 'rgba(244, 67, 54, 0.1)' : 'rgba(200, 200, 200, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#333',
+                font: { size: 12, family: "'Inter', sans-serif" }
+              }
+            },
+            title: {
+              display: true,
+              text: `📈 Report Trend - ${getPeriodTitle()}`,
+              color: '#8B4513',
+              font: { size: 14, weight: 'bold', family: "'Inter', sans-serif" }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                precision: 0,
+                callback: function (value) {
+                  if (Number.isInteger(value)) return value;
+                }
+              }
+            }
+          }
+        }
+      });
+      setReportTrendChart(chart);
+    }
+  }, [dashboardData, userChart, userTypeChart, reportTrendChart, selectedPeriod, getDefaultLabels, getPeriodTitle]);
 
   // ========== GENERATE NOTIFICATIONS ==========
-  const generateNotifications = (activities) => {
+  const generateNotifications = useCallback((activities) => {
     if (!activities || activities.length === 0) return;
 
     const newNotifications = [];
@@ -164,26 +413,51 @@ const AdminDashboard = () => {
     newNotifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     setNotifications(newNotifications.slice(0, 30));
     setUnreadNotifications(newNotifications.filter(n => !n.read).length);
-  };
-
-  // ========== FORMAT TIME AGO ==========
-  // eslint-disable-next-line no-unused-vars
-  const formatTimeAgo = useCallback((timestamp) => {
-    if (!timestamp) return 'Just now';
-
-    const now = new Date();
-    const date = new Date(timestamp);
-    const diffMs = now - date;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins} min ago`;
-    if (diffHours < 24) return `${diffHours} hr ago`;
-    if (diffDays < 7) return `${diffDays} day ago`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }, []);
+
+  // ========== FETCH DASHBOARD DATA ==========
+  const fetchDashboardData = useCallback(async () => {
+    if (!apiConnected) return;
+
+    try {
+      setRefreshing(true);
+      setFetchError(null);
+
+      console.log(`📊 Fetching dashboard data for period: ${selectedPeriod}`);
+
+      const response = await fetch(`${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`);
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch dashboard data: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        console.log('✅ Dashboard data received:', data);
+        setDashboardData(data);
+
+        // Set recent activity
+        if (data.recentActivity) {
+          setRecentActivity(data.recentActivity);
+          // Process top locations from recent activity
+          processTopLocations(data.recentActivity);
+        }
+
+        // Generate notifications from recent activity
+        generateNotifications(data.recentActivity);
+      } else {
+        throw new Error(data.error || 'Failed to load data');
+      }
+
+    } catch (error) {
+      console.error('❌ Error fetching dashboard data:', error);
+      setFetchError(error.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [apiConnected, selectedPeriod, processTopLocations, generateNotifications]);
 
   // ========== TEST API CONNECTION ==========
   useEffect(() => {
@@ -206,7 +480,7 @@ const AdminDashboard = () => {
       } catch (error) {
         console.error(`❌ Failed to connect: ${error.message}`);
         setApiConnected(false);
-        setFetchError('Cannot connect to server. Make sure backend is running on port 5000');
+        setFetchError('Cannot connect to server');
         setLoading(false);
       }
     };
@@ -226,22 +500,23 @@ const AdminDashboard = () => {
   useEffect(() => {
     const storedAdmin = localStorage.getItem('adminName') || 'Administrator';
     setAdminName(storedAdmin);
+  }, []);
 
+  // Fetch data when API connects
+  useEffect(() => {
     if (apiConnected) {
       fetchDashboardData();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiConnected]);
+  }, [apiConnected, fetchDashboardData]);
 
   // Fetch data when period changes
   useEffect(() => {
     if (apiConnected) {
       fetchDashboardData();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPeriod, apiConnected]);
+  }, [selectedPeriod, apiConnected, fetchDashboardData]);
 
-  // Refresh every 30 seconds if connected
+  // Refresh every 30 seconds
   useEffect(() => {
     if (!apiConnected) return;
 
@@ -250,13 +525,11 @@ const AdminDashboard = () => {
     }, 30000);
 
     return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiConnected, selectedPeriod]);
+  }, [apiConnected, fetchDashboardData]);
 
-  // ========== CREATE CHARTS ==========
+  // ========== CREATE CHARTS EFFECT ==========
   useEffect(() => {
     if (!loading && dashboardData) {
-      // Small delay to ensure DOM is ready
       const timer = setTimeout(() => {
         destroyAllCharts();
         createCharts();
@@ -264,483 +537,7 @@ const AdminDashboard = () => {
 
       return () => clearTimeout(timer);
     }
-      // eslint-disable-next-line react-hooks/exhaustive-deps  
-  }, [loading, dashboardData]);
-
-  const destroyAllCharts = () => {
-    if (noiseLevelChart) noiseLevelChart.destroy();
-    if (reportStatusChart) reportStatusChart.destroy();
-    if (dailyReportsChart) dailyReportsChart.destroy();
-    if (noiseCategoryChart) noiseCategoryChart.destroy();
-  };
-
-  // FIXED: drawEmptyChart with Assessment Icon (no emoji)
-const drawEmptyChart = (canvas, message = 'No reports available for this period') => {
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  
-  // Get the chart container dimensions
-  const chartContainer = canvas.closest('.chart-container');
-  if (chartContainer) {
-    canvas.width = chartContainer.clientWidth;
-    canvas.height = chartContainer.clientHeight;
-  } else {
-    // Fallback dimensions
-    canvas.width = canvas.parentElement?.clientWidth || 400;
-    canvas.height = canvas.parentElement?.clientHeight || 250;
-  }
-
-  const width = canvas.width;
-  const height = canvas.height;
-
-  ctx.clearRect(0, 0, width, height);
-
-  // Fill the entire canvas with background
-  ctx.fillStyle = '#FDF5E6';
-  ctx.fillRect(0, 0, width, height);
-
-  // Calculate center (using full width/height)
-  const centerX = width / 2;
-  const centerY = height / 2;
-
-  // Draw Assessment Icon
-  ctx.font = '80px "Material Icons"';
-  ctx.fillStyle = '#D4B48C';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('\uE870', centerX, centerY - 20);
-
-  // Draw message
-  ctx.font = 'bold 18px "Inter", sans-serif';
-  ctx.fillStyle = '#8B7355';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('No Reports Yet', centerX, centerY + 40);
-};
-
-  const createCharts = () => {
-    if (!dashboardData) return;
-
-    const { reportStats } = dashboardData;
-    const totalReports = reportStats?.totalReports || 0;
-
-    // 1. Noise Level Chart (Doughnut) - FIXED COLOR MAPPING
-    if (noiseLevelChartRef.current) {
-      const ctx = noiseLevelChartRef.current.getContext('2d');
-      if (noiseLevelChart) noiseLevelChart.destroy();
-
-      const hasData = reportStats?.noiseLevels?.some(n => n.count > 0);
-
-      if (hasData) {
-        // Sort noise levels to ensure consistent order: red, yellow, green
-        const noiseOrder = ['red', 'yellow', 'green'];
-        const sortedNoiseLevels = [...reportStats.noiseLevels].sort((a, b) =>
-          noiseOrder.indexOf(a.level) - noiseOrder.indexOf(b.level)
-        );
-
-        const chart = new Chart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels: sortedNoiseLevels.map(n =>
-              n.level === 'red' ? '🔴 High Noise' :
-                n.level === 'yellow' ? '🟡 Medium Noise' :
-                  '🟢 Low Noise'
-            ),
-            datasets: [{
-              data: sortedNoiseLevels.map(n => n.count),
-              backgroundColor: sortedNoiseLevels.map(n =>
-                n.level === 'red' ? '#F44336' :
-                  n.level === 'yellow' ? '#FFC107' :
-                    '#4CAF50'
-              ),
-              borderColor: sortedNoiseLevels.map(n =>
-                n.level === 'red' ? '#D32F2F' :
-                  n.level === 'yellow' ? '#FFA000' :
-                    '#388E3C'
-              ),
-              borderWidth: 2,
-              hoverOffset: 8
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '60%',
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: {
-                  color: '#3E2C23',
-                  font: { weight: '600', size: 12, family: "'Inter', sans-serif" },
-                  usePointStyle: true,
-                  pointStyle: 'circle',
-                  padding: 15
-                }
-              },
-              title: {
-                display: true,
-                text: '🔊 Noise Level Distribution',
-                color: '#3E2C23',
-                font: { size: 14, weight: 'bold', family: "'Inter', sans-serif" },
-                padding: { top: 10, bottom: 20 }
-              },
-              tooltip: {
-                backgroundColor: '#3E2C23',
-                titleColor: '#FDF5E6',
-                bodyColor: '#FDF5E6',
-                titleFont: { weight: 'bold', size: 13, family: "'Inter', sans-serif" },
-                bodyFont: { size: 12, family: "'Inter', sans-serif" },
-                padding: 10,
-                callbacks: {
-                  label: function (context) {
-                    const label = context.label || '';
-                    const value = context.raw || 0;
-                    const percentage = totalReports > 0 ? Math.round((value / totalReports) * 100) : 0;
-                    return `${label.replace(/[🔴🟡🟢]/g, '')}: ${value} reports (${percentage}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-        setNoiseLevelChart(chart);
-      } else {
-        // Draw empty state
-        drawEmptyChart(noiseLevelChartRef.current, 'No noise level data available');
-      }
-    }
-
-    // 2. Report Status Chart (Pie) - FIXED COLOR MAPPING
-    if (reportStatusChartRef.current) {
-      const ctx = reportStatusChartRef.current.getContext('2d');
-      if (reportStatusChart) reportStatusChart.destroy();
-
-      const hasData = reportStats?.reportStatus?.some(s => s.count > 0);
-
-      if (hasData) {
-        // Sort statuses to ensure consistent order: pending, monitoring, action_required, resolved
-        const statusOrder = ['pending', 'monitoring', 'action_required', 'resolved'];
-        const sortedStatuses = [...reportStats.reportStatus].sort((a, b) =>
-          statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status)
-        );
-
-        const chart = new Chart(ctx, {
-          type: 'pie',
-          data: {
-            labels: sortedStatuses.map(s =>
-              s.status === 'pending' ? '⏳ Pending' :
-                s.status === 'monitoring' ? '👀 Monitoring' :
-                  s.status === 'action_required' ? '⚠️ Action Required' :
-                    '✅ Resolved'
-            ),
-            datasets: [{
-              data: sortedStatuses.map(s => s.count),
-              backgroundColor: sortedStatuses.map(s =>
-                s.status === 'pending' ? '#FF9800' :
-                  s.status === 'monitoring' ? '#2196F3' :
-                    s.status === 'action_required' ? '#F44336' :
-                      '#4CAF50'
-              ),
-              borderColor: sortedStatuses.map(s =>
-                s.status === 'pending' ? '#F57C00' :
-                  s.status === 'monitoring' ? '#1976D2' :
-                    s.status === 'action_required' ? '#D32F2F' :
-                      '#388E3C'
-              ),
-              borderWidth: 2,
-              hoverOffset: 8
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                position: 'top',
-                labels: {
-                  color: '#3E2C23',
-                  font: { weight: '600', size: 12, family: "'Inter', sans-serif" },
-                  usePointStyle: true,
-                  pointStyle: 'circle',
-                  padding: 15
-                }
-              },
-              title: {
-                display: true,
-                text: '📋 Report Status',
-                color: '#3E2C23',
-                font: { size: 14, weight: 'bold', family: "'Inter', sans-serif" },
-                padding: { top: 10, bottom: 20 }
-              },
-              tooltip: {
-                backgroundColor: '#3E2C23',
-                titleColor: '#FDF5E6',
-                bodyColor: '#FDF5E6',
-                titleFont: { weight: 'bold', size: 13, family: "'Inter', sans-serif" },
-                bodyFont: { size: 12, family: "'Inter', sans-serif" },
-                padding: 10,
-                callbacks: {
-                  label: function (context) {
-                    const label = context.label || '';
-                    const value = context.raw || 0;
-                    const percentage = totalReports > 0 ? Math.round((value / totalReports) * 100) : 0;
-                    return `${label.replace(/[⏳👀⚠️✅]/g, '')}: ${value} reports (${percentage}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-        setReportStatusChart(chart);
-      } else {
-        // Draw empty state
-        drawEmptyChart(reportStatusChartRef.current, 'No report status data available');
-      }
-    }
-
-    // 3. Daily Reports Chart (Bar) - With data labels on bars
-    if (dailyReportsChartRef.current) {
-      const ctx = dailyReportsChartRef.current.getContext('2d');
-      if (dailyReportsChart) dailyReportsChart.destroy();
-
-      const hasData = reportStats?.reportTrend?.some(v => v > 0);
-
-      if (hasData) {
-        // Create gradient
-        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-        gradient.addColorStop(0, '#D35400');
-        gradient.addColorStop(0.5, '#E67E22');
-        gradient.addColorStop(1, '#F39C12');
-
-        const chart = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: reportStats.trendLabels || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-            datasets: [{
-              label: 'Reports',
-              data: reportStats.reportTrend,
-              backgroundColor: gradient,
-              borderColor: '#D35400',
-              borderWidth: 1,
-              borderRadius: 6,
-              barPercentage: 0.7,
-              categoryPercentage: 0.8,
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              title: {
-                display: true,
-                text: `${selectedPeriod === 'daily' ? '⏰ Hourly Reports' : '📅 Daily Reports'}`,
-                color: '#3E2C23',
-                font: { size: 14, weight: 'bold', family: "'Inter', sans-serif" },
-                padding: { top: 10, bottom: 20 }
-              },
-              tooltip: {
-                backgroundColor: '#3E2C23',
-                titleColor: '#FDF5E6',
-                bodyColor: '#FDF5E6',
-                titleFont: { weight: 'bold', size: 13, family: "'Inter', sans-serif" },
-                bodyFont: { size: 12, family: "'Inter', sans-serif" },
-                padding: 10,
-                callbacks: {
-                  label: function (context) {
-                    const value = context.raw || 0;
-                    return `📊 Reports: ${value}`;
-                  }
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  stepSize: 1,
-                  precision: 0,
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 11 },
-                  callback: function (value) {
-                    return value;
-                  }
-                },
-                grid: { color: 'rgba(93, 74, 54, 0.1)' },
-                title: {
-                  display: true,
-                  text: 'Number of Reports',
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
-                }
-              },
-              x: {
-                ticks: {
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 11, weight: '500' },
-                  maxRotation: 45,
-                  minRotation: 45
-                },
-                grid: { display: false },
-                title: {
-                  display: true,
-                  text: selectedPeriod === 'daily' ? 'Hour of Day' : 'Day',
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
-                }
-              }
-            }
-          }
-        });
-        setDailyReportsChart(chart);
-
-        // Add custom data labels after chart is drawn
-        setTimeout(() => {
-          const chartInstance = chart;
-          const meta = chartInstance.getDatasetMeta(0);
-          if (meta && meta.data) {
-            meta.data.forEach((bar, index) => {
-              const value = reportStats.reportTrend[index];
-              if (value > 0) {
-                const { x, y } = bar.tooltipPosition();
-                ctx.font = 'bold 11px "Inter", sans-serif';
-                ctx.fillStyle = '#3E2C23';
-                ctx.textAlign = 'center';
-                ctx.fillText(value, x, y - 8);
-              }
-            });
-          }
-        }, 100);
-      } else {
-        // Draw empty state
-        drawEmptyChart(dailyReportsChartRef.current, 'No reports in this period');
-      }
-    }
-
-    // 4. Noise Category Chart (Bar) - With data labels on bars
-    if (noiseCategoryChartRef.current) {
-      const ctx = noiseCategoryChartRef.current.getContext('2d');
-      if (noiseCategoryChart) noiseCategoryChart.destroy();
-
-      const hasData = noiseCategories.length > 0;
-
-      if (hasData) {
-        // Generate unique colors for each category
-        const colors = [
-          '#DAA520', // Music - Gold
-          '#8B4513', // Vehicle - Brown
-          '#B8860B', // Construction - Dark Golden
-          '#8B7355', // Shouting - Light Brown
-          '#CD853F', // Party - Peru
-          '#D2B48C', // Animal - Tan
-          '#654321', // Industrial - Dark Brown
-          '#A0522D'  // Machinery - Sienna
-        ];
-
-        const chart = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: noiseCategories.slice(0, 5).map(c => c.name),
-            datasets: [{
-              label: 'Number of Reports',
-              data: noiseCategories.slice(0, 5).map(c => c.count),
-              backgroundColor: colors.slice(0, 5),
-              borderColor: colors.slice(0, 5).map(c => c),
-              borderWidth: 1,
-              borderRadius: 6,
-              barPercentage: 0.6,
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              title: {
-                display: true,
-                text: '🏷️ Top Noise Categories',
-                color: '#3E2C23',
-                font: { size: 14, weight: 'bold', family: "'Inter', sans-serif" },
-                padding: { top: 10, bottom: 20 }
-              },
-              tooltip: {
-                backgroundColor: '#3E2C23',
-                titleColor: '#FDF5E6',
-                bodyColor: '#FDF5E6',
-                titleFont: { weight: 'bold', size: 13, family: "'Inter', sans-serif" },
-                bodyFont: { size: 12, family: "'Inter', sans-serif" },
-                padding: 10,
-                callbacks: {
-                  label: function (context) {
-                    const value = context.raw || 0;
-                    return `📊 Reports: ${value}`;
-                  }
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  stepSize: 1,
-                  precision: 0,
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 11 },
-                  callback: function (value) {
-                    return value;
-                  }
-                },
-                grid: { color: 'rgba(93, 74, 54, 0.1)' },
-                title: {
-                  display: true,
-                  text: 'Number of Reports',
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
-                }
-              },
-              x: {
-                ticks: {
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 11, weight: '500' },
-                  maxRotation: 45,
-                  minRotation: 45
-                },
-                grid: { display: false },
-                title: {
-                  display: true,
-                  text: 'Category',
-                  color: '#5D4A36',
-                  font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
-                }
-              }
-            }
-          }
-        });
-        setNoiseCategoryChart(chart);
-
-        // Add custom data labels after chart is drawn
-        setTimeout(() => {
-          const chartInstance = chart;
-          const meta = chartInstance.getDatasetMeta(0);
-          if (meta && meta.data) {
-            meta.data.forEach((bar, index) => {
-              const value = noiseCategories[index].count;
-              if (value > 0) {
-                const { x, y } = bar.tooltipPosition();
-                ctx.font = 'bold 11px "Inter", sans-serif';
-                ctx.fillStyle = '#3E2C23';
-                ctx.textAlign = 'center';
-                ctx.fillText(value, x, y - 8);
-              }
-            });
-          }
-        }, 100);
-      } else {
-        // Draw empty state
-        drawEmptyChart(noiseCategoryChartRef.current, 'No category data available');
-      }
-    }
-  };
+  }, [loading, dashboardData, destroyAllCharts, createCharts]);
 
   // ========== NOTIFICATION ACTIONS ==========
   const markAsRead = (id) => {
@@ -782,8 +579,6 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
     setActivityModalVisible(true);
   };
 
-  // WALA NG LOGOUT FUNCTION DITO - nasa CustomDrawer na yun
-
   const refreshData = () => {
     fetchDashboardData();
   };
@@ -805,17 +600,34 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
     </div>
   );
 
-  const renderNoiseCategoryStats = () => (
-    <div className="noise-category-stats">
-      {noiseCategories.slice(0, 5).map((category, index) => (
-        <div key={index} className="category-item">
-          <div className="category-header">
-            <div className="category-indicator" style={{ backgroundColor: category.color || '#D35400' }} />
-            <div className="category-name">{category.name}</div>
+  const renderTopLocations = () => (
+    <div className="top-locations">
+      {topLocations.length > 0 ? (
+        topLocations.map((item, index) => (
+          <div key={index} className="location-item">
+            <div className="location-rank">#{index + 1}</div>
+            <div className="location-info">
+              <div className="location-name">{item.location}</div>
+              <div className="location-count">{item.count} report{item.count !== 1 ? 's' : ''}</div>
+            </div>
+            <div className="location-bar">
+              <div 
+                className="location-bar-fill" 
+                style={{ 
+                  width: `${Math.min(100, (item.count / (topLocations[0]?.count || 1)) * 100)}%`,
+                  backgroundColor: index === 0 ? '#D35400' : index === 1 ? '#E67E22' : index === 2 ? '#F39C12' : '#F1C40F'
+                }}
+              />
+            </div>
           </div>
-          <div className="category-count">{category.count}</div>
+        ))
+      ) : (
+        <div className="no-locations">
+          <span className="material-icons" style={{ fontSize: '48px', color: '#D4B48C' }}>place</span>
+          <h3 style={{ color: '#8B7355', margin: '10px 0', fontWeight: 600 }}>No Location Data</h3>
+          <p style={{ color: '#A39587' }}>Location data will appear here when reports are submitted</p>
         </div>
-      ))}
+      )}
     </div>
   );
 
@@ -838,6 +650,14 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
                 {activity.user} {activity.action}
                 {activity.reason && `: ${activity.reason}`}
               </div>
+              {activity.location && (
+                <div className="activity-location">
+                  <span className="material-icons" style={{ fontSize: '14px', marginRight: '4px' }}>place</span>
+                  {typeof activity.location === 'object' 
+                    ? activity.location.address || activity.location.formattedAddress || 'Location available'
+                    : activity.location}
+                </div>
+              )}
             </div>
           </div>
         ))
@@ -877,6 +697,14 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
                     <div className="activity-user">{activity.user}</div>
                     <div className="activity-time">{activity.time}</div>
                     <div className="activity-action">{activity.action}</div>
+                    {activity.location && (
+                      <div className="activity-location">
+                        <span className="material-icons" style={{ fontSize: '14px' }}>place</span>
+                        {typeof activity.location === 'object' 
+                          ? activity.location.address || activity.location.formattedAddress || 'Location available'
+                          : activity.location}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -936,7 +764,7 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
           <div className="loading-text">Loading admin dashboard...</div>
           {!apiConnected && (
             <div className="loading-text" style={{ color: '#F44336', marginTop: '10px' }}>
-              Cannot connect to server. Make sure backend is running on port 5000
+              Cannot connect to server
             </div>
           )}
         </div>
@@ -947,42 +775,42 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
   return (
     <div className="dashboard-container">
       {/* Header */}
-<div className="dashboard-header">
-  <div className="header-gradient">
-    <div className="header-content">
-      <div className="header-top">
-        <div className="header-left">
-          <button onClick={openDrawer} className="header-button">
-            <span className="material-icons">menu</span>
-          </button>
-          <div className="header-welcome">
-            <span className="welcome-text">Welcome back,</span>
-            <span className="admin-name">{adminName}</span>
-          </div>
-          <div className="real-time-clock">
-            <span className="material-icons">schedule</span>
-            <span>{formatTime(currentTime)}</span>
+      <div className="dashboard-header">
+        <div className="header-gradient">
+          <div className="header-content">
+            <div className="header-top">
+              <div className="header-left">
+                <button onClick={openDrawer} className="header-button">
+                  <span className="material-icons">menu</span>
+                </button>
+                <div className="header-welcome">
+                  <span className="welcome-text">Welcome back,</span>
+                  <span className="admin-name">{adminName}</span>
+                </div>
+                <div className="real-time-clock">
+                  <span className="material-icons">schedule</span>
+                  <span>{formatTime(currentTime)}</span>
+                </div>
+              </div>
+              <div className="header-right">
+                <button onClick={toggleNotificationModal} className="header-button notification-button">
+                  <span className="material-icons">notifications</span>
+                  {unreadNotifications > 0 && (
+                    <span className="notification-badge">{unreadNotifications}</span>
+                  )}
+                </button>
+              </div>
+            </div>
+            <div className="header-title">
+              <span className="material-icons header-title-icon">dashboard</span>
+              DASHBOARD OVERVIEW
+            </div>
+            <div className="header-subtitle">
+              ADMIN DASHBOARD | {formatDate(currentTime)}
+            </div>
           </div>
         </div>
-        <div className="header-right">
-          <button onClick={toggleNotificationModal} className="header-button notification-button">
-            <span className="material-icons">notifications</span>
-            {unreadNotifications > 0 && (
-              <span className="notification-badge">{unreadNotifications}</span>
-            )}
-          </button>
-        </div>
       </div>
-      <div className="header-title">
-        <span className="material-icons header-title-icon">insights</span>
-        NOISEWATCH
-      </div>
-      <div className="header-subtitle">
-        ADMIN DASHBOARD | {formatDate(currentTime)}
-      </div>
-    </div>
-  </div>
-</div>
 
       {/* Period Selector */}
       <div className="period-selector">
@@ -1005,7 +833,7 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
       {/* Period Title */}
       <div className="period-title">
         <span className="period-title-label">Current View:</span>
-        <span className="period-title-value">{selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1)}</span>
+        <span className="period-title-value">{getPeriodTitle()}</span>
       </div>
 
       {/* Error Message */}
@@ -1013,13 +841,6 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
         <div className="error-message">
           <span className="material-icons">error</span>
           <span>{fetchError}</span>
-        </div>
-      )}
-
-      {!apiConnected && (
-        <div className="error-message" style={{ backgroundColor: '#FFF3CD', borderLeftColor: '#FFC107', color: '#856404' }}>
-          <span className="material-icons">warning</span>
-          <span>Cannot connect to server. Please make sure your backend is running on port 5000</span>
         </div>
       )}
 
@@ -1032,65 +853,69 @@ const drawEmptyChart = (canvas, message = 'No reports available for this period'
             {renderStatCard('Active Users', dashboardData.userStats?.activeUsers, 'person', '#5D4A36')}
             {renderStatCard('New Users', dashboardData.userStats?.newUsers, 'person_add', '#D35400')}
             {renderStatCard('Total Reports', dashboardData.reportStats?.totalReports, 'description', '#3E2C23')}
-            {renderStatCard(`${selectedPeriod} Reports`, dashboardData.reportStats?.periodReports, 'assignment', '#D35400')}
+            {renderStatCard(`${getPeriodTitle()} Reports`, dashboardData.reportStats?.periodReports, 'assignment', '#D35400')}
             {renderStatCard('Resolved Reports', dashboardData.reportStats?.resolvedReports || 0, 'check_circle', '#4CAF50')}
           </div>
 
-          {/* Charts Section */}
-          <div className="charts-section">
+          {/* Top Locations Section */}
+          <div className="locations-section">
+            <div className="locations-card">
+              <div className="locations-header">
+                <div className="locations-title">
+                  <span className="material-icons">place</span>
+                  Top 5 Most Reported Locations
+                </div>
+                <div className="locations-period">{getPeriodTitle()}</div>
+              </div>
+              <div className="locations-content">
+                {renderTopLocations()}
+              </div>
+            </div>
+          </div>
+
+          {/* Detailed Analytics Section - KEEP THIS */}
+          <div className="charts-section" style={{ marginTop: '30px' }}>
+            <h2 className="section-title" style={{ color: '#8B4513', marginBottom: '20px' }}>
+              <span className="material-icons" style={{ marginRight: '10px' }}>analytics</span>
+              Detailed Analytics
+            </h2>
             <div className="charts-grid">
-              {/* Noise Level Distribution Chart */}
-              <div className="chart-card">
+              {/* User Growth/Activity Chart */}
+              <div className="chart-card full-width">
                 <div className="chart-header">
                   <div className="chart-title">
-                    <span className="material-icons">volume_up</span>
-                    Noise Level Distribution
+                    <span className="material-icons">trending_up</span>
+                    User & Report Activity
                   </div>
                 </div>
-                <div className="chart-container">
-                  <canvas ref={noiseLevelChartRef} />
+                <div className="chart-container" style={{ height: '300px' }}>
+                  <canvas ref={userChartRef} />
                 </div>
               </div>
 
-              {/* Report Status Chart */}
-              <div className="chart-card">
+              {/* User Distribution Chart */}
+              <div className="chart-card half-width">
                 <div className="chart-header">
                   <div className="chart-title">
-                    <span className="material-icons">assignment</span>
-                    Report Status
+                    <span className="material-icons">group</span>
+                    User Distribution
                   </div>
                 </div>
-                <div className="chart-container">
-                  <canvas ref={reportStatusChartRef} />
+                <div className="chart-container" style={{ height: '250px' }}>
+                  <canvas ref={userTypeChartRef} />
                 </div>
               </div>
 
-              {/* Daily Reports Chart */}
-              <div className="chart-card">
+              {/* Report Trend Chart */}
+              <div className="chart-card half-width">
                 <div className="chart-header">
                   <div className="chart-title">
-                    <span className="material-icons">bar_chart</span>
-                    {selectedPeriod === 'daily' ? 'Hourly Reports' : 'Daily Reports'}
+                    <span className="material-icons">show_chart</span>
+                    Report Trend
                   </div>
                 </div>
-                <div className="chart-container">
-                  <canvas ref={dailyReportsChartRef} />
-                </div>
-              </div>
-
-              {/* Noise Category Chart */}
-              <div className="chart-card">
-                <div className="chart-header">
-                  <div className="chart-title">
-                    <span className="material-icons">category</span>
-                    Top Noise Categories
-                  </div>
-                </div>
-                <div className="chart-container">
-                  <canvas ref={noiseCategoryChartRef} />
-                </div>
-                <div className="chart-stats">
-                  {renderNoiseCategoryStats()}
+                <div className="chart-container" style={{ height: '250px' }}>
+                  <canvas ref={reportTrendChartRef} />
                 </div>
               </div>
             </div>

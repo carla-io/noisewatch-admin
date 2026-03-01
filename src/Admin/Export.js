@@ -27,7 +27,7 @@ const Export = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [users, setUsers] = useState([]);
 
-  const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://backend-noisewatch.onrender.com';
+  const API_BASE_URL =  'https://backend-noisewatch.vercel.app';
 
   // Period options
   const periods = [

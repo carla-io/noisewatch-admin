@@ -30,7 +30,7 @@ const Notifications = () => {
   const modalRef = useRef(null);
 
   // API URL
-  const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
   // ========== DEFINE FUNCTIONS WITH useCallback FIRST ==========
 

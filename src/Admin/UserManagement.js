@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 const UserManagement = ({ setShowUserModal }) => {
   // Initialize navigate
-  const navigate = useNavigate();  // <--- MISSING: You need to call useNavigate()
+  const navigate = useNavigate();
 
   // Drawer state
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -25,8 +25,16 @@ const UserManagement = ({ setShowUserModal }) => {
     status: []
   });
 
+  // Sorting state
+  const [sortConfig, setSortConfig] = useState({
+    key: 'createdAt', // Default sort by date
+    direction: 'desc' // Default newest first
+  });
+
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
+
   // FIXED: Use correct base URL
-  const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
 
   // Drawer functions
   const openDrawer = () => {
@@ -53,7 +61,7 @@ const UserManagement = ({ setShowUserModal }) => {
       // Redirect to login
       navigate('/login', { replace: true });
     }
-  }, [navigate]); // Keep navigate in dependency array
+  }, [navigate]);
 
   // Fetch users from backend
   const fetchUsers = async () => {
@@ -111,6 +119,67 @@ const UserManagement = ({ setShowUserModal }) => {
     }
   };
 
+  // Sorting function
+  const getSortedUsers = (usersToSort) => {
+    if (!sortConfig.key) return usersToSort;
+
+    return [...usersToSort].sort((a, b) => {
+      let aValue = a[sortConfig.key];
+      let bValue = b[sortConfig.key];
+
+      // Handle special cases
+      if (sortConfig.key === 'createdAt') {
+        aValue = new Date(aValue).getTime();
+        bValue = new Date(bValue).getTime();
+      }
+
+      // Handle string comparison
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        aValue = aValue.toLowerCase();
+        bValue = bValue.toLowerCase();
+      }
+
+      if (aValue < bValue) {
+        return sortConfig.direction === 'asc' ? -1 : 1;
+      }
+      if (aValue > bValue) {
+        return sortConfig.direction === 'asc' ? 1 : -1;
+      }
+      return 0;
+    });
+  };
+
+  // Handle sort change
+  const handleSort = (key) => {
+    setSortConfig(prev => ({
+      key,
+      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
+    }));
+    setShowSortDropdown(false);
+  };
+
+  // Get sort icon
+  const getSortIcon = (key) => {
+    if (sortConfig.key !== key) return '↕️';
+    return sortConfig.direction === 'asc' ? '↑' : '↓';
+  };
+
+  // Get sort label
+  const getSortLabel = () => {
+    if (!sortConfig.key) return 'Sort by';
+    
+    const labels = {
+      name: 'Name',
+      email: 'Email',
+      userType: 'User Type',
+      status: 'Status',
+      createdAt: 'Join Date'
+    };
+    
+    const direction = sortConfig.direction === 'asc' ? '↑' : '↓';
+    return `${labels[sortConfig.key] || 'Sort'} ${direction}`;
+  };
+
   // Toggle user status (activate/deactivate)
   const toggleUserStatus = async (userId, currentStatus) => {
     try {
@@ -126,8 +195,6 @@ const UserManagement = ({ setShowUserModal }) => {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          // Add authorization if needed
-          // 'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
         body: JSON.stringify({ status: newStatus })
       });
@@ -145,10 +212,10 @@ const UserManagement = ({ setShowUserModal }) => {
           prevUsers.map(user =>
             user._id === userId
               ? {
-                ...user,
-                status: newStatus,
-                isVerified: newStatus === 'active'
-              }
+                  ...user,
+                  status: newStatus,
+                  isVerified: newStatus === 'active'
+                }
               : user
           )
         );
@@ -250,6 +317,9 @@ const UserManagement = ({ setShowUserModal }) => {
     return matchesSearch && matchesUserType && matchesStatus;
   });
 
+  // Apply sorting to filtered users
+  const sortedAndFilteredUsers = getSortedUsers(filteredUsers);
+
   const hasActiveFilters = selectedFilters.userType.length > 0 || selectedFilters.status.length > 0;
 
   const getBadgeStyle = (type, value) => {
@@ -259,7 +329,7 @@ const UserManagement = ({ setShowUserModal }) => {
       switch (value) {
         case 'admin':
           return `${baseClass} badge-purple`;
-        case 'vet':
+        case 'user':
           return `${baseClass} badge-blue`;
         default:
           return `${baseClass} badge-gray`;
@@ -294,6 +364,18 @@ const UserManagement = ({ setShowUserModal }) => {
         {isSelected && <span className="material-icons">check</span>}
       </div>
       <span className="filter-label">{label}</span>
+    </button>
+  );
+  // eslint-disable-next-line
+  const SortOption = ({ label, value, currentSort }) => (
+    <button 
+      className={`sort-option ${sortConfig.key === value ? 'sort-option-active' : ''}`}
+      onClick={() => handleSort(value)}
+    >
+      <span className="sort-label">{label}</span>
+      <span className="sort-icon">
+        {sortConfig.key === value ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕️'}
+      </span>
     </button>
   );
 
@@ -339,6 +421,155 @@ const UserManagement = ({ setShowUserModal }) => {
       </div>
     )
   );
+
+const SortDropdown = () => (
+  showSortDropdown && (
+    <div className="sort-modal-overlay" onClick={() => setShowSortDropdown(false)}>
+      <div className="sort-dropdown" onClick={(e) => e.stopPropagation()}>
+        <div className="sort-content">
+          <div className="sort-section">
+            <div className="sort-section-title">Sort By</div>
+            
+            {/* Name - with ascending/descending options */}
+            <div className="sort-group">
+              <div className="sort-group-label">Name</div>
+              <div className="sort-options-row">
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'name' && sortConfig.direction === 'asc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'name', direction: 'asc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_upward</span>
+                  A to Z
+                </button>
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'name' && sortConfig.direction === 'desc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'name', direction: 'desc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_downward</span>
+                  Z to A
+                </button>
+              </div>
+            </div>
+
+            {/* Email - with ascending/descending options */}
+            <div className="sort-group">
+              <div className="sort-group-label">Email</div>
+              <div className="sort-options-row">
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'email' && sortConfig.direction === 'asc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'email', direction: 'asc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_upward</span>
+                  A to Z
+                </button>
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'email' && sortConfig.direction === 'desc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'email', direction: 'desc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_downward</span>
+                  Z to A
+                </button>
+              </div>
+            </div>
+
+            {/* User Type - with ascending/descending options */}
+            <div className="sort-group">
+              <div className="sort-group-label">User Type</div>
+              <div className="sort-options-row">
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'userType' && sortConfig.direction === 'asc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'userType', direction: 'asc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_upward</span>
+                  A to Z
+                </button>
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'userType' && sortConfig.direction === 'desc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'userType', direction: 'desc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_downward</span>
+                  Z to A
+                </button>
+              </div>
+            </div>
+
+            {/* Status - with ascending/descending options */}
+            <div className="sort-group">
+              <div className="sort-group-label">Status</div>
+              <div className="sort-options-row">
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'status' && sortConfig.direction === 'asc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'status', direction: 'asc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_upward</span>
+                  Active First
+                </button>
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'status' && sortConfig.direction === 'desc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'status', direction: 'desc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_downward</span>
+                  Inactive First
+                </button>
+              </div>
+            </div>
+
+            {/* Join Date - with ascending/descending options */}
+            <div className="sort-group">
+              <div className="sort-group-label">Join Date</div>
+              <div className="sort-options-row">
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'createdAt' && sortConfig.direction === 'asc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'createdAt', direction: 'asc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_upward</span>
+                  Oldest First
+                </button>
+                <button 
+                  className={`sort-option-btn ${sortConfig.key === 'createdAt' && sortConfig.direction === 'desc' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSortConfig({ key: 'createdAt', direction: 'desc' });
+                    setShowSortDropdown(false);
+                  }}
+                >
+                  <span className="material-icons">arrow_downward</span>
+                  Newest First
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+);
 
   const renderActiveFilters = () => {
     if (!hasActiveFilters) return null;
@@ -579,7 +810,7 @@ const UserManagement = ({ setShowUserModal }) => {
           USER MANAGEMENT
         </div>
         <div className="header-subtitle">
-          TOTAL USERS: {users.length} | SHOWING: {filteredUsers.length}
+          TOTAL USERS: {users.length} | SHOWING: {sortedAndFilteredUsers.length}
           {error && <span className="error-badge">(Connection Error)</span>}
         </div>
       </div>
@@ -617,6 +848,17 @@ const UserManagement = ({ setShowUserModal }) => {
                 </button>
               )}
             </div>
+            
+            {/* Sort Button */}
+            <button
+              className={`sort-button ${sortConfig.key ? 'sort-button-active' : ''}`}
+              onClick={() => setShowSortDropdown(true)}
+            >
+              <span className="material-icons">sort</span>
+              <span className="sort-button-text">{getSortLabel()}</span>
+            </button>
+
+            {/* Filter Button */}
             <button
               className={`filter-button ${hasActiveFilters ? 'filter-button-active' : ''}`}
               onClick={() => setShowFilterDropdown(true)}
@@ -638,18 +880,38 @@ const UserManagement = ({ setShowUserModal }) => {
           {renderActiveFilters()}
 
           <div className="users-list">
-            {filteredUsers.length === 0 ? (
+            {sortedAndFilteredUsers.length === 0 ? (
               renderEmptyState()
             ) : (
               <div className="users-list-content">
                 <div className="users-list-header">
-                  <div className="header-name">User</div>
-                  <div className="header-type">Type</div>
-                  <div className="header-status">Status</div>
-                  <div className="header-date">Joined</div>
+                  <div className="header-name">
+                    User 
+                    <button className="header-sort-btn" onClick={() => handleSort('name')}>
+                      {getSortIcon('name')}
+                    </button>
+                  </div>
+                  <div className="header-type">
+                    Type
+                    <button className="header-sort-btn" onClick={() => handleSort('userType')}>
+                      {getSortIcon('userType')}
+                    </button>
+                  </div>
+                  <div className="header-status">
+                    Status
+                    <button className="header-sort-btn" onClick={() => handleSort('status')}>
+                      {getSortIcon('status')}
+                    </button>
+                  </div>
+                  <div className="header-date">
+                    Joined
+                    <button className="header-sort-btn" onClick={() => handleSort('createdAt')}>
+                      {getSortIcon('createdAt')}
+                    </button>
+                  </div>
                   <div className="header-actions">Actions</div>
                 </div>
-                {filteredUsers.map(user => renderUserItem(user))}
+                {sortedAndFilteredUsers.map(user => renderUserItem(user))}
               </div>
             )}
           </div>
@@ -657,6 +919,7 @@ const UserManagement = ({ setShowUserModal }) => {
       </div>
 
       <FilterModal />
+      <SortDropdown />
       <ConfirmationModal />
 
       {/* Custom Drawer */}
