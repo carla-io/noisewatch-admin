@@ -442,12 +442,6 @@ const Notifications = () => {
   const openDrawer = () => setDrawerVisible(true);
   const closeDrawer = () => setDrawerVisible(false);
 
-  const handleLogout = () => {
-    if (window.confirm('Are you sure you want to logout?')) {
-      localStorage.clear();
-      navigate('/login', { replace: true });
-    }
-  };
 
   const refreshData = () => {
     fetchNotifications(true);
@@ -730,11 +724,7 @@ const Notifications = () => {
             <span>{formatTime(currentTime)}</span>
           </div>
         </div>
-        <div className="header-right">
-          <button onClick={handleLogout} className="header-button">
-            <span className="material-icons">logout</span>
-          </button>
-        </div>
+
       </div>
       <div className="header-title">
         <span className="material-icons header-title-icon">notifications_active</span>

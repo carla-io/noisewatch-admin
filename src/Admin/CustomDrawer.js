@@ -5,6 +5,186 @@ import { useNavigate } from 'react-router-dom';
 
 const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
 
+// Custom Logout Confirmation Modal Component
+const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
+  const [isClosing, setIsClosing] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [isComplete, setIsComplete] = useState(false);
+
+  // Progress animation during loading
+  useEffect(() => {
+    let progressInterval;
+    if (isLoading && !isComplete) {
+      setProgress(0);
+      progressInterval = setInterval(() => {
+        setProgress(prev => {
+          if (prev >= 100) {
+            clearInterval(progressInterval);
+            setIsComplete(true);
+            return 100;
+          }
+          // Smooth progression to 100 in 3 seconds
+          if (prev < 30) return prev + 4;
+          if (prev < 60) return prev + 3;
+          if (prev < 80) return prev + 2;
+          return prev + 1.5;
+        });
+      }, 100);
+    }
+
+    return () => {
+      if (progressInterval) clearInterval(progressInterval);
+    };
+  }, [isLoading, isComplete]);
+
+  // Handle redirect when complete
+  useEffect(() => {
+    if (isComplete && isLoading) {
+      // Wait a moment to show 100% complete state
+      const redirectTimer = setTimeout(() => {
+        onConfirm(); // Call the confirm function to navigate
+      }, 500);
+      
+      return () => clearTimeout(redirectTimer);
+    }
+  }, [isComplete, isLoading, onConfirm]);
+
+  // Handle modal close animation
+  const handleClose = () => {
+    if (isLoading) return; // Prevent closing while loading
+    setIsClosing(true);
+    setTimeout(() => {
+      setIsClosing(false);
+      onClose();
+    }, 200);
+  };
+
+  const handleConfirm = () => {
+    // Show loading state first
+    setIsLoading(true);
+    setIsComplete(false);
+    setProgress(0);
+  };
+
+  if (!isOpen && !isClosing) return null;
+
+  return (
+    <div className="logout-modal-overlay">
+      <div 
+        className={`logout-modal-backdrop ${isClosing ? 'fade-out' : 'fade-in'}`}
+        onClick={handleClose}
+      />
+      <div className={`logout-modal-container ${isClosing ? 'slide-out' : 'slide-in'}`}>
+        <div className="logout-modal">
+          {/* Modal Header */}
+          <div className="logout-modal-header">
+            <div className="logout-modal-icon">
+              {isLoading ? (
+                <div className="logout-header-spinner"></div>
+              ) : (
+                <span className="material-icons">logout</span>
+              )}
+            </div>
+            <h3 className="logout-modal-title">
+              {isLoading ? 'Signing Out...' : 'Confirm Logout'}
+            </h3>
+            {!isLoading && (
+              <button className="logout-modal-close" onClick={handleClose}>
+                <span className="material-icons">close</span>
+              </button>
+            )}
+          </div>
+
+          {/* Modal Body */}
+          <div className="logout-modal-body">
+            {isLoading ? (
+              <div className="logout-loading-content">
+                {/* Main Spinner */}
+                <div className="logout-spinner-container">
+                  <div className="logout-spinner-outer"></div>
+                  <div className="logout-spinner-inner"></div>
+                  <div className="logout-spinner-glow"></div>
+                </div>
+                
+                {/* Progress Bar */}
+                <div className="logout-progress-container">
+                  <div className="logout-progress-bar">
+                    <div 
+                      className="logout-progress-fill"
+                      style={{ width: `${Math.min(progress, 100)}%` }}
+                    />
+                  </div>
+                  <p className="logout-progress-text">
+                    {Math.min(Math.round(progress), 100)}% complete
+                  </p>
+                </div>
+
+                <p className="logout-loading-text">
+                  {isComplete 
+                    ? 'Redirecting you to login page...' 
+                    : 'Please wait while we securely sign you out...'}
+                </p>
+
+                {/* Loading Steps */}
+                <div className="logout-loading-steps">
+                  <div className="logout-step">
+                    <span className={`logout-step-icon ${progress >= 30 || isComplete ? 'completed' : ''}`}>
+                      {progress >= 30 || isComplete ? '✓' : '○'}
+                    </span>
+                    <span className="logout-step-text">Clearing session</span>
+                  </div>
+                  <div className="logout-step">
+                    <span className={`logout-step-icon ${progress >= 60 || isComplete ? 'completed' : ''}`}>
+                      {progress >= 60 || isComplete ? '✓' : '○'}
+                    </span>
+                    <span className="logout-step-text">Removing credentials</span>
+                  </div>
+                  <div className="logout-step">
+                    <span className={`logout-step-icon ${progress >= 90 || isComplete ? 'completed' : ''}`}>
+                      {progress >= 90 || isComplete ? '✓' : '○'}
+                    </span>
+                    <span className="logout-step-text">Redirecting</span>
+                  </div>
+                </div>
+
+                {/* Security Badge */}
+                <div className="logout-security-badge">
+                  <span className="material-icons">security</span>
+                  <span>Secured Connection</span>
+                </div>
+              </div>
+            ) : (
+              <p className="logout-modal-message">
+                Are you sure you want to logout? You will be redirected to the login page.
+              </p>
+            )}
+          </div>
+
+          {/* Modal Footer - Only show when not loading */}
+          {!isLoading && (
+            <div className="logout-modal-footer">
+              <button 
+                className="logout-modal-cancel"
+                onClick={handleClose}
+              >
+                Cancel
+              </button>
+              <button 
+                className="logout-modal-confirm"
+                onClick={handleConfirm}
+              >
+                <span className="material-icons">logout</span>
+                Yes, Logout
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const CustomDrawer = ({ onClose }) => {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,6 +196,7 @@ const CustomDrawer = ({ onClose }) => {
     hours: 0,
     avgDb: 0
   });
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const navigate = useNavigate();
 
   // Regular user menu items for noise monitoring
@@ -32,19 +213,19 @@ const CustomDrawer = ({ onClose }) => {
   const adminMenuItems = [
     { id: '1', title: 'Dashboard', icon: 'menu_book', route: '/dashboard' },
     { id: '2', title: 'Noise Reports', icon: 'description', route: '/admin/reports' },
-    { id: '3', title: 'Heatmap & Analytics', icon: 'bar_chart', route: '/admin/analytics' },
+    { id: '3', title: 'Graphs & Analytics', icon: 'bar_chart', route: '/admin/analytics' },
     { id: '4', title: 'Users & Contributors', icon: 'people', route: '/admin/users' },
     { id: '5', title: 'Export Reports', icon: 'download', route: '/admin/export' },
     { id: '6', title: 'Notifications & Alerts', icon: 'warning', route: '/admin/notification' },
   ];
 
   const bottomItems = [
-    { id: '7', title: 'Activity Log', icon: 'settings', route: '/dashboard' },
+    { id: '7', title: 'Heatmaps', icon: 'map', route: '/dashboard' },
   ];
 
   // Admin bottom items
   const adminBottomItems = [
-    { id: '7', title: 'Activity Log', icon: 'settings', route: '/admin/dashboard' },
+    { id: '7', title: 'Heatmaps', icon: 'map', route: '/admin/dashboard' },
   ];
 
   const fetchProfile = async () => {
@@ -243,31 +424,26 @@ const CustomDrawer = ({ onClose }) => {
     }, 300);
   };
 
-  const handleLogout = () => {
-    if (window.confirm('Are you sure you want to logout?')) {
-      performLogout();
-    }
+  const handleLogoutClick = () => {
+    setShowLogoutModal(true);
   };
 
-  const performLogout = async () => {
-    try {
-      // Clear all authentication data
-      localStorage.removeItem('userToken');
-      localStorage.removeItem('userData');
-      localStorage.removeItem('isAuthenticated');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('userType');
-      localStorage.removeItem('adminName');
+  const handleLogoutConfirm = () => {
+    // Clear all authentication data
+    localStorage.removeItem('userToken');
+    localStorage.removeItem('userData');
+    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('userType');
+    localStorage.removeItem('adminName');
+    
+    // Close modal and navigate
+    setShowLogoutModal(false);
+    navigate('/login');
+  };
 
-      // Show logout message
-      alert('You have been successfully logged out');
-
-      // Redirect to login page using React Router
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout error:', error);
-      alert('Something went wrong. Please try again.');
-    }
+  const handleLogoutCancel = () => {
+    setShowLogoutModal(false);
   };
 
   const renderMenuItem = (item, isBottom = false) => (
@@ -362,174 +538,146 @@ const CustomDrawer = ({ onClose }) => {
   const displayStats = getStats();
 
   return (
-    <div className="drawer-container">
-      <div className="drawer-content">
-        {/* Header Section */}
-        <div
-          className="drawer-header"
-          style={{
-            background: `linear-gradient(110deg, ${gradientColors[0]} 0%, ${gradientColors[1]} 50%, ${gradientColors[2]} 100%)`
-          }}
-        >
-          <button
-            className="close-button"
-            onClick={onClose}
+    <>
+      <div className="drawer-container">
+        <div className="drawer-content">
+          {/* Header Section */}
+          <div
+            className="drawer-header"
+            style={{
+              background: `linear-gradient(110deg, ${gradientColors[0]} 0%, ${gradientColors[1]} 50%, ${gradientColors[2]} 100%)`
+            }}
           >
-            <span className="material-icons">close</span>
-          </button>
+            <button
+              className="close-button"
+              onClick={onClose}
+            >
+              <span className="material-icons">close</span>
+            </button>
 
-          {/* System Logo */}
-          <div className="drawer-logo-wrapper">
-            <img
-              src="/logo.jpg"
-              alt="NOISEWATCH Logo"
-              className="drawer-logo"
-            />
-            <span className="drawer-logo-title">NOISEWATCH</span>
-          </div>
+            {/* System Logo */}
+            <div className="drawer-logo-wrapper">
+              <img
+                src="/logo.jpg"
+                alt="NOISEWATCH Logo"
+                className="drawer-logo"
+              />
+              <span className="drawer-logo-title">NOISEWATCH</span>
+            </div>
 
-          <button
-            className="profile-section"
-            onClick={() => handleNavigation(userType.toLowerCase() === 'admin' ? '/admin/profile' : '/profile')}
-          >
-            <img
-              src={user.profilePhoto || '/default-profile.png'}
-              alt="Profile"
-              className="profile-image"
-              onError={(e) => {
-                e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzAiIGhlaWdodD0iNzAiIHZpZXdCb3g9IjAgMCA3MCA3MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzUiIGN5PSIzNSIgcj0iMzUiIGZpbGw9IiNGRjhENDAiLz4KPHBhdGggZD0iTTM1IDM3LjVDMzEuOTYyNCAzNy41IDI5LjUgMzUuMDM3NiAyOS41IDMyQzI5LjUgMjguOTYyNCAzMS45NjI0IDI2LjUgMzUgMjYuNUMzOC4wMzc2IDI2LjUgNDAuNSAyOC45NjI0IDQwLjUgMzJDNDAuNSAzNS4wMzc2IDM4LjAzNzYgMzcuNSAzNSAzNy41Wk0zNSA0M0M0MC41MjI4IDQzIDQ1IDQ1LjIzODcgNDUgNDhWNTBIMjVWNDhDMjUgNDUuMjM4NyAyOS40NzcyIDQzIDM1IDQzWiIgZmlsbD0iIzhCNDUxMyIvPgo8L3N2Zz4K';
-              }}
-            />
-            <div className="profile-info">
-              <div className="profile-name">{user.username}</div>
-              <div className="profile-email">{user.email}</div>
-              {(userType.toLowerCase() === 'admin' || userType.toLowerCase() === 'administrator') && (
-                <div className="admin-badge">
-                  <span className="admin-badge-text">System Administrator</span>
+            <button
+              className="profile-section"
+              onClick={() => handleNavigation(userType.toLowerCase() === 'admin' ? '/admin/profile' : '/profile')}
+            >
+              <img
+                src={user.profilePhoto || '/default-profile.png'}
+                alt="Profile"
+                className="profile-image"
+                onError={(e) => {
+                  e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzAiIGhlaWdodD0iNzAiIHZpZXdCb3g9IjAgMCA3MCA3MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzUiIGN5PSIzNSIgcj0iMzUiIGZpbGw9IiNGRjhENDAiLz4KPHBhdGggZD0iTTM1IDM3LjVDMzEuOTYyNCAzNy41IDI5LjUgMzUuMDM3NiAyOS41IDMyQzI5LjUgMjguOTYyNCAzMS45NjI0IDI2LjUgMzUgMjYuNUMzOC4wMzc2IDI2LjUgNDAuNSAyOC45NjI0IDQwLjUgMzJDNDAuNSAzNS4wMzc2IDM4LjAzNzYgMzcuNSAzNSAzNy41Wk0zNSA0M0M0MC41MjI4IDQzIDQ1IDQ1LjIzODcgNDUgNDhWNTBIMjVWNDhDMjUgNDUuMjM4NyAyOS40NzcyIDQzIDM1IDQzWiIgZmlsbD0iIzhCNDUxMyIvPgo8L3N2Zz4K';
+                }}
+              />
+              <div className="profile-info">
+                <div className="profile-name">{user.username}</div>
+                <div className="profile-email">{user.email}</div>
+                {(userType.toLowerCase() === 'admin' || userType.toLowerCase() === 'administrator') && (
+                  <div className="admin-badge">
+                    <span className="admin-badge-text">System Administrator</span>
+                  </div>
+                )}
+              </div>
+              <span className="material-icons profile-chevron">chevron_right</span>
+            </button>
+
+            {/* Stats Container with loading state - FIXED to match CSS */}
+            <div className="stats-container">
+              {statsLoading ? (
+                <div className="stats-loading">
+                  <div className="loading-spinner small"></div>
+                  <span>Loading stats...</span>
                 </div>
+              ) : (
+                displayStats.map((stat, index) => (
+                  <div key={index} className="stat-item">
+                    <div className="stat-content">
+                      <div className="stat-number">{stat.number || '0'}</div>
+                      <div className="stat-label">{stat.label}</div>
+                    </div>
+                  </div>
+                ))
               )}
             </div>
-            <span className="material-icons profile-chevron">chevron_right</span>
-          </button>
+          </div>
 
-          {/* Stats Container with loading state - FIXED to match CSS */}
-          <div className="stats-container">
-            {statsLoading ? (
-              <div className="stats-loading">
-                <div className="loading-spinner small"></div>
-                <span>Loading stats...</span>
-              </div>
-            ) : (
-              displayStats.map((stat, index) => (
-                <div key={index} className="stat-item">
-                  <div className="stat-content">
-                    <div className="stat-number">{stat.number || '0'}</div>
-                    <div className="stat-label">{stat.label}</div>
-                  </div>
+          {/* Menu Items */}
+          <div className="menu-container">
+            <div className="menu-section">
+              <div className="section-title">{sectionTitle}</div>
+              {currentMenuItems.map(item => renderMenuItem(item))}
+            </div>
+
+            {/* Quick Actions for Users */}
+            {userType.toLowerCase() === 'user' && (
+              <div className="quick-actions-container">
+                <div className="quick-actions-title">Quick Actions</div>
+                <div className="quick-actions-grid">
+                  <button
+                    className="quick-action-button"
+                    onClick={() => handleNavigation('/report')}
+                  >
+                    <span className="material-icons">mic</span>
+                    <span className="quick-action-text">Quick Record</span>
+                  </button>
+                  <button
+                    className="quick-action-button emergency-button"
+                    onClick={() => handleNavigation('/report?emergency=true')}
+                  >
+                    <span className="material-icons">warning</span>
+                    <span className="quick-action-text">Emergency</span>
+                  </button>
+                  <button
+                    className="quick-action-button"
+                    onClick={() => handleNavigation('/map')}
+                  >
+                    <span className="material-icons">location_on</span>
+                    <span className="quick-action-text">Nearby</span>
+                  </button>
+                  <button
+                    className="quick-action-button"
+                    onClick={() => handleNavigation('/analytics')}
+                  >
+                    <span className="material-icons">insert_chart</span>
+                    <span className="quick-action-text">My Stats</span>
+                  </button>
                 </div>
-              ))
+              </div>
             )}
-          </div>
-        </div>
 
-        {/* Menu Items */}
-        <div className="menu-container">
-          <div className="menu-section">
-            <div className="section-title">{sectionTitle}</div>
-            {currentMenuItems.map(item => renderMenuItem(item))}
-          </div>
-
-          {/* Quick Actions for Users */}
-          {userType.toLowerCase() === 'user' && (
-            <div className="quick-actions-container">
-              <div className="quick-actions-title">Quick Actions</div>
-              <div className="quick-actions-grid">
-                <button
-                  className="quick-action-button"
-                  onClick={() => handleNavigation('/report')}
-                >
-                  <span className="material-icons">mic</span>
-                  <span className="quick-action-text">Quick Record</span>
-                </button>
-                <button
-                  className="quick-action-button emergency-button"
-                  onClick={() => handleNavigation('/report?emergency=true')}
-                >
-                  <span className="material-icons">warning</span>
-                  <span className="quick-action-text">Emergency</span>
-                </button>
-                <button
-                  className="quick-action-button"
-                  onClick={() => handleNavigation('/map')}
-                >
-                  <span className="material-icons">location_on</span>
-                  <span className="quick-action-text">Nearby</span>
-                </button>
-                <button
-                  className="quick-action-button"
-                  onClick={() => handleNavigation('/analytics')}
-                >
-                  <span className="material-icons">insert_chart</span>
-                  <span className="quick-action-text">My Stats</span>
-                </button>
-              </div>
+            {/* Bottom Menu Items */}
+            <div className="bottom-section">
+              <div className="divider" />
+              {currentBottomItems.map(item => renderMenuItem(item, true))}
             </div>
-          )}
 
-          {/* Admin Quick Actions
-          {(userType.toLowerCase() === 'admin' || userType.toLowerCase() === 'administrator') && (
-            <div className="quick-actions-container">
-              <div className="quick-actions-title">Admin Quick Actions</div>
-              <div className="quick-actions-grid">
-                <button
-                  className="quick-action-button"
-                  onClick={() => handleNavigation('/admin/analytics')}
-                >
-                  <span className="material-icons">monitor_heart</span>
-                  <span className="quick-action-text">Live Monitor</span>
-                </button>
-                <button
-                  className="quick-action-button emergency-button"
-                  onClick={() => handleNavigation('/admin/notification')}
-                >
-                  <span className="material-icons">warning</span>
-                  <span className="quick-action-text">System Alerts</span>
-                </button>
-                <button
-                  className="quick-action-button"
-                  onClick={() => handleNavigation('/admin/export')}
-                >
-                  <span className="material-icons">description</span>
-                  <span className="quick-action-text">Generate Report</span>
-                </button>
-                <button
-                  className="quick-action-button"
-                  onClick={() => handleNavigation('/admin/settings')}
-                >
-                  <span className="material-icons">tune</span>
-                  <span className="quick-action-text">Thresholds</span>
-                </button>
-              </div>
-            </div>
-          )} */}
-
-          {/* Bottom Menu Items */}
-          <div className="bottom-section">
-            <div className="divider" />
-            {currentBottomItems.map(item => renderMenuItem(item, true))}
+            {/* Logout Button */}
+            <button
+              className="logout-button"
+              onClick={handleLogoutClick}
+            >
+              <span className="material-icons">logout</span>
+              <span className="logout-text">Logout</span>
+            </button>
           </div>
-
-          {/* Logout Button */}
-          <button
-            className="logout-button"
-            onClick={handleLogout}
-          >
-            <span className="material-icons">logout</span>
-            <span className="logout-text">Logout</span>
-          </button>
         </div>
       </div>
-    </div>
+
+      {/* Logout Confirmation Modal */}
+      <LogoutModal
+        isOpen={showLogoutModal}
+        onClose={handleLogoutCancel}
+        onConfirm={handleLogoutConfirm}
+      />
+    </>
   );
 };
 

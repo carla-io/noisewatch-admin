@@ -1,10 +1,116 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './Login.css';
 
 // Use environment variable or default to localhost:5000
 const API_BASE_URL = 'https://backend-noisewatch.onrender.com';
+
+// Loading Modal Component
+const LoadingModal = ({ isOpen, message = "Authenticating..." }) => {
+  const [progress, setProgress] = useState(0);
+  const [isComplete, setIsComplete] = useState(false);
+
+  useEffect(() => {
+    let progressInterval;
+    if (isOpen && !isComplete) {
+      setProgress(0);
+      progressInterval = setInterval(() => {
+        setProgress(prev => {
+          if (prev >= 100) {
+            clearInterval(progressInterval);
+            setIsComplete(true);
+            return 100;
+          }
+          if (prev < 30) return prev + 4;
+          if (prev < 60) return prev + 3;
+          if (prev < 80) return prev + 2;
+          return prev + 1.5;
+        });
+      }, 100);
+    }
+
+    return () => {
+      if (progressInterval) clearInterval(progressInterval);
+    };
+  }, [isOpen, isComplete]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="loading-modal-overlay">
+      <div className="loading-modal-backdrop"></div>
+      <div className="loading-modal-container">
+        <div className="loading-modal">
+          {/* Modal Header */}
+          <div className="loading-modal-header">
+            <div className="loading-modal-icon">
+              <div className="loading-header-spinner"></div>
+            </div>
+            <h3 className="loading-modal-title">Verifying Credentials</h3>
+          </div>
+
+          {/* Modal Body */}
+          <div className="loading-modal-body">
+            <div className="loading-modal-content">
+              {/* Main Spinner */}
+              <div className="loading-spinner-container">
+                <div className="loading-spinner-outer"></div>
+                <div className="loading-spinner-inner"></div>
+                <div className="loading-spinner-glow"></div>
+              </div>
+              
+              {/* Progress Bar */}
+              <div className="loading-progress-container">
+                <div className="loading-progress-bar">
+                  <div 
+                    className="loading-progress-fill"
+                    style={{ width: `${Math.min(progress, 100)}%` }}
+                  />
+                </div>
+                <p className="loading-progress-text">
+                  {Math.min(Math.round(progress), 100)}% complete
+                </p>
+              </div>
+
+              <p className="loading-message">
+                {isComplete ? 'Access Granted! Redirecting...' : message}
+              </p>
+
+              {/* Loading Steps */}
+              <div className="loading-steps">
+                <div className="loading-step">
+                  <span className={`loading-step-icon ${progress >= 30 || isComplete ? 'completed' : ''}`}>
+                    {progress >= 30 || isComplete ? '✓' : '○'}
+                  </span>
+                  <span className="loading-step-text">Verifying email</span>
+                </div>
+                <div className="loading-step">
+                  <span className={`loading-step-icon ${progress >= 60 || isComplete ? 'completed' : ''}`}>
+                    {progress >= 60 || isComplete ? '✓' : '○'}
+                  </span>
+                  <span className="loading-step-text">Checking password</span>
+                </div>
+                <div className="loading-step">
+                  <span className={`loading-step-icon ${progress >= 90 || isComplete ? 'completed' : ''}`}>
+                    {progress >= 90 || isComplete ? '✓' : '○'}
+                  </span>
+                  <span className="loading-step-text">Establishing secure session</span>
+                </div>
+              </div>
+
+              {/* Security Badge */}
+              <div className="loading-security-badge">
+                <span className="material-icons">security</span>
+                <span>Secured Connection</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const Login = () => {
   const navigate = useNavigate();
@@ -14,13 +120,14 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [showLoadingModal, setShowLoadingModal] = useState(false);
 
   // Refs for input focusing
   const emailInputRef = useRef(null);
   const passwordInputRef = useRef(null);
 
   // Check if already logged in
-  React.useEffect(() => {
+  useEffect(() => {
     const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
     const userType = localStorage.getItem('userType');
     
@@ -90,6 +197,7 @@ const Login = () => {
     if (!validateForm()) return;
 
     setLoading(true);
+    setShowLoadingModal(true);
     setError('');
     setSuccess('');
 
@@ -143,10 +251,11 @@ const Login = () => {
 
       console.log('Login successful, redirecting to /dashboard');
 
-      // Redirect to admin dashboard with replace to prevent going back to login
+      // Let the loading modal complete to 100% before redirecting
       setTimeout(() => {
+        setShowLoadingModal(false);
         navigate('/dashboard', { replace: true });
-      }, 1000);
+      }, 3000); // Wait 3 seconds for full animation
 
     } catch (error) {
       console.error('Login Error:', error);
@@ -180,6 +289,7 @@ const Login = () => {
       }
 
       showMessage('error', errorMessage);
+      setShowLoadingModal(false);
     } finally {
       setLoading(false);
     }
@@ -217,9 +327,10 @@ const Login = () => {
                 }}
               />
             </div>
-<h1 className="brand-text">
-  <span className="noise">Noise</span><span className="watch">Watch</span>
-</h1>            <div className="admin-notice">
+            <h1 className="brand-text">
+              <span className="noise">Noise</span><span className="watch">Watch</span>
+            </h1>
+            <div className="admin-notice">
               <div className="admin-badge">
                 <span className="badge-icon">⚡</span>
                 <span className="badge-text">Administrative Access</span>
@@ -280,7 +391,7 @@ const Login = () => {
                     ref={emailInputRef}
                     className="text-input"
                     type="email"
-                    placeholder="Enter your official email"
+                    placeholder="Enter your Official Email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     onKeyPress={handleKeyPress}
@@ -300,7 +411,7 @@ const Login = () => {
                     ref={passwordInputRef}
                     className="text-input password-input"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Enter your security password"
+                    placeholder="Enter your Password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyPress={handleKeyPress}
@@ -353,6 +464,12 @@ const Login = () => {
           </div>
         </div>
       </div>
+
+      {/* Loading Modal */}
+      <LoadingModal 
+        isOpen={showLoadingModal} 
+        message="Please wait while we verify your credentials..."
+      />
     </div>
   );
 };

@@ -591,9 +591,6 @@ const UserManagement = ({ setShowUserModal }) => {
         >
           <span className="material-icons">refresh</span>
         </button>
-        <button className="header-button" title="Notifications">
-          <span className="material-icons">notifications</span>
-        </button>
       </div>
     </div>
   </div>

@@ -531,20 +531,6 @@ const Export = () => {
   const openDrawer = () => setDrawerVisible(true);
   const closeDrawer = () => setDrawerVisible(false);
 
-  const handleLogout = () => {
-    if (window.confirm('Are you sure you want to logout?')) {
-      // Clear all authentication data
-      localStorage.removeItem('userToken');
-      localStorage.removeItem('userData');
-      localStorage.removeItem('isAuthenticated');
-      localStorage.removeItem('userId');
-      localStorage.removeItem('userType');
-      localStorage.removeItem('adminName');
-      
-      // Redirect to login using navigate
-      navigate('/login', { replace: true });
-    }
-  };
 
   const formatTime = (date) => {
     return date.toLocaleTimeString('en-US', {
@@ -584,11 +570,7 @@ const Export = () => {
             <span>{formatTime(currentTime)}</span>
           </div>
         </div>
-        <div className="header-right">
-          <button onClick={handleLogout} className="header-button">
-            <span className="material-icons">logout</span>
-          </button>
-        </div>
+
       </div>
       <div className="header-title">
         <span className="material-icons header-title-icon">file_download</span>
