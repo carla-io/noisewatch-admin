@@ -28,8 +28,6 @@ const Export = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [users, setUsers] = useState([]);
 
-  const API_BASE_URL =  'https://backend-noisewatch-mix.vercel.app';
-
   // Period options
   const periods = [
     { id: 'daily', label: 'Daily' },

@@ -40,9 +40,6 @@ const Analytics = () => {
   const [aiSummary, setAiSummary] = useState(null);
 
   // API endpoint
-  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
-
-  // Authentication check
   useEffect(() => {
     const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
     const userToken = localStorage.getItem('userToken');

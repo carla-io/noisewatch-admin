@@ -32,8 +32,6 @@ const Notifications = () => {
   const modalRef = useRef(null);
 
   // API URL
-  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
-
   // ========== DEFINE FUNCTIONS WITH useCallback FIRST ==========
 
   // Fetch notifications function

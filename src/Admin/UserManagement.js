@@ -34,9 +34,6 @@ const UserManagement = ({ setShowUserModal }) => {
 
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
-  // FIXED: Use correct base URL
-  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
-
   // Drawer functions
   const openDrawer = () => {
     setDrawerVisible(true);

@@ -35,8 +35,6 @@ const NoiseReports = ({ navigation }) => {
   const searchInputRef = useRef(null);
 
   // API endpoint - use the deployed backend
-  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
-
   // ✅ ADD THIS AUTHENTICATION CHECK
   useEffect(() => {
     const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';

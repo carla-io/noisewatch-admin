@@ -42,8 +42,6 @@ const AdminDashboard = () => {
   const [reportTrendChart, setReportTrendChart] = useState(null);
 
   // API URL
-  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
-
   // Period options
   const periods = [
     { id: 'daily', label: 'Daily' },
