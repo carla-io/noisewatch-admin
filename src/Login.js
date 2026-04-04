@@ -200,14 +200,6 @@ const Login = () => {
     setSuccess('');
 
     try {
-      console.log('Starting login process...');
-
-      // First test if server is reachable
-      const isServerReachable = await testAPIConnection();
-      if (!isServerReachable) {
-        throw new Error(`Cannot connect to server at ${API_BASE_URL}. Please make sure the backend server is running.`);
-      }
-
       console.log('Attempting login to:', `${API_BASE_URL}/auth/login`);
       console.log('Login data:', { email: email.trim().toLowerCase() });
 
