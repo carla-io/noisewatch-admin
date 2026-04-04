@@ -916,7 +916,17 @@ const playAudio = async (audioUri, reportId) => {
 
   return (
     <div className="admin-reports-container">
-    
+
+      {/* Error Banner */}
+      {fetchError && (
+        <div style={{
+          backgroundColor: '#FFEBEE', color: '#C62828', padding: '12px 20px',
+          display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px'
+        }}>
+          <span className="material-icons" style={{ fontSize: '18px' }}>error</span>
+          {fetchError}
+        </div>
+      )}
 
      {/* Header */}
 <div className="admin-reports-header">
