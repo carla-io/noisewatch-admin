@@ -138,8 +138,6 @@ const AdminDashboard = () => {
     if (!dashboardData) return;
 
     const { userStats, reportStats } = dashboardData;
-    // Use periodReports for percentage calculations
-    const periodTotal = reportStats?.periodReports || reportStats?.totalReports || 0;
 
     // 1. User Growth/Activity Chart (Line)
     if (userChartRef.current) {

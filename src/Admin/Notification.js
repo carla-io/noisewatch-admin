@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import './Notification.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
@@ -16,7 +16,8 @@ const Notifications = () => {
     unread: 0,
     reports: 0,
     registrations: 0,
-    critical: 0
+    critical: 0,
+    reportable: 0
   });
   const [filter, setFilter] = useState('all');
   const [timeRange, setTimeRange] = useState(24);
