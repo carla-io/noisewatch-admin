@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './NoiseReports.css';
 import CustomDrawer from './CustomDrawer';
-import { useNavigate } from 'react-router-dom'; // ✅ ADD THIS
+import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../utils/api';
 
 const NoiseReports = ({ navigation }) => {
   const navigate = useNavigate(); // ✅ ADD THIS

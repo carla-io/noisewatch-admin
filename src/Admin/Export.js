@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import API_BASE_URL from '../utils/api';
 
 const Export = () => {
   const navigate = useNavigate();

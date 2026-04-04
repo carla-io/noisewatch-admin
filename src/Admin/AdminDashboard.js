@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './AdminDashboard.css';
 import CustomDrawer from './CustomDrawer';
+import API_BASE_URL from '../utils/api';
 
 // Import Chart.js properly
 import { Chart, registerables } from 'chart.js';
@@ -474,9 +475,9 @@ const AdminDashboard = () => {
   useEffect(() => {
     const testConnection = async () => {
       try {
-        console.log(`🔍 Testing connection to: ${API_BASE_URL}/reports/get-report`);
-        const response = await fetch(`${API_BASE_URL}/reports/get-report`, {
-          method: 'HEAD',
+        console.log(`🔍 Testing connection to: ${API_BASE_URL}/health`);
+        const response = await fetch(`${API_BASE_URL}/health`, {
+          method: 'GET',
           headers: { 'Content-Type': 'application/json' },
           mode: 'cors'
         });

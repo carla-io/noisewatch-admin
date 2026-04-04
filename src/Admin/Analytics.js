@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import './Analytics.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../utils/api';
 
 // Import Chart.js properly
 import { Chart, registerables } from 'chart.js';

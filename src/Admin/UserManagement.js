@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import './UserManagement.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../utils/api';
 
 const UserManagement = ({ setShowUserModal }) => {
   // Initialize navigate

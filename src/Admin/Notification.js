@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import './Notification.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../utils/api';
 
 const Notifications = () => {
   const [drawerVisible, setDrawerVisible] = useState(false);
