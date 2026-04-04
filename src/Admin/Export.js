@@ -62,7 +62,7 @@ const Export = () => {
     } catch (error) {
       console.error('Error fetching users:', error);
     }
-  }, [navigate, API_BASE_URL]);
+  }, [navigate]);
 
   const filterDataByPeriod = (dataArray, periodType) => {
     const now = new Date();
@@ -151,7 +151,7 @@ const Export = () => {
     } finally {
       setLoading(false);
     }
-  }, [navigate, exportType, period, API_BASE_URL]);
+  }, [navigate, exportType, period]);
 
   // ✅ NOW THE useEffect HOOKS THAT USE THESE FUNCTIONS
 

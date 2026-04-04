@@ -119,7 +119,7 @@ const Notifications = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [apiConnected, timeRange, navigate, API_BASE_URL]);
+  }, [apiConnected, timeRange, navigate]);
 
   // Apply filter function
   const applyFilter = useCallback(() => {
@@ -247,7 +247,7 @@ const Notifications = () => {
       clearInterval(clockInterval);
       window.removeEventListener('keydown', handleEscKey);
     };
-  }, [fetchNotifications, closeModal, modalVisible, navigate, API_BASE_URL]); // Added navigate and API_BASE_URL
+  }, [fetchNotifications, closeModal, modalVisible, navigate]); // Added navigate and API_BASE_URL
 
   // ========== AUTO-REFRESH EVERY 10 SECONDS ==========
   useEffect(() => {
