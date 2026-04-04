@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import './UserManagement.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
@@ -34,7 +34,7 @@ const UserManagement = ({ setShowUserModal }) => {
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   // FIXED: Use correct base URL
-  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
+  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
 
   // Drawer functions
   const openDrawer = () => {

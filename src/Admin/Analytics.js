@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './Analytics.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
@@ -24,6 +24,8 @@ const Analytics = () => {
   const reportStatusChartRef = useRef(null);
   const noiseCategoryChartRef = useRef(null);
   const reportTrendChartRef = useRef(null);
+  const decibelChartRef = useRef(null);
+  const distanceChartRef = useRef(null);
 
   // Chart instances
   const [userChart, setUserChart] = useState(null);
@@ -32,9 +34,12 @@ const Analytics = () => {
   const [reportStatusChart, setReportStatusChart] = useState(null);
   const [noiseCategoryChart, setNoiseCategoryChart] = useState(null);
   const [reportTrendChart, setReportTrendChart] = useState(null);
+  const [decibelChart, setDecibelChart] = useState(null);
+  const [distanceChart, setDistanceChart] = useState(null);
+  const [aiSummary, setAiSummary] = useState(null);
 
   // API endpoint
-  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
+  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
 
   // Authentication check
   useEffect(() => {
@@ -160,11 +165,13 @@ const Analytics = () => {
       // Construct URL with period parameter
       let url = `${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`;
       
-      // Add month filter if monthly is selected
+      // Add month filter if monthly is selected — use custom period with exact dates
       if (selectedPeriod === 'monthly' && selectedMonth) {
         const year = selectedMonth.year;
-        const month = selectedMonth.month + 1; // JavaScript months are 0-based
-        url += `&month=${month}&year=${year}`;
+        const month = selectedMonth.month;
+        const startDate = new Date(year, month, 1, 0, 0, 0, 0);
+        const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999);
+        url = `${API_BASE_URL}/analytics/dashboard?period=custom&startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`;
       }
 
       console.log(`📊 Fetching dashboard data from: ${url}`);
@@ -193,6 +200,15 @@ const Analytics = () => {
 
       setDashboardData(data);
 
+      // Also fetch AI summary
+      try {
+        const aiRes = await fetch(`${API_BASE_URL}/analytics/ai-summary?period=${selectedPeriod}`);
+        if (aiRes.ok) {
+          const aiData = await aiRes.json();
+          if (aiData.success) setAiSummary(aiData);
+        }
+      } catch (e) { /* AI summary is optional */ }
+
     } catch (error) {
       console.error('❌ Error fetching dashboard data:', error);
       setFetchError(error.message);
@@ -220,6 +236,8 @@ const Analytics = () => {
     if (reportStatusChart) reportStatusChart.destroy();
     if (noiseCategoryChart) noiseCategoryChart.destroy();
     if (reportTrendChart) reportTrendChart.destroy();
+    if (decibelChart) decibelChart.destroy();
+    if (distanceChart) distanceChart.destroy();
   };
 
   const createCharts = () => {
@@ -396,12 +414,15 @@ const Analytics = () => {
       setUserTypeChart(chart);
     }
 
-    // 3. Noise Level Chart (Doughnut)
+    // 3. Noise Level Chart (Doughnut) — handles critical
     if (noiseLevelChartRef.current) {
       const ctx = noiseLevelChartRef.current.getContext('2d');
       if (noiseLevelChart) noiseLevelChart.destroy();
 
       const hasData = reportStats?.noiseLevels?.some(n => n.count > 0) || false;
+      const periodTotal = reportStats?.periodReports || reportStats?.totalReports || 0;
+      const colorMap = { green: '#4CAF50', yellow: '#FFC107', red: '#F44336', critical: '#9C27B0' };
+      const borderMap = { green: '#388E3C', yellow: '#F57C00', red: '#D32F2F', critical: '#6A1B9A' };
       
       const chart = new Chart(ctx, {
         type: 'doughnut',
@@ -414,14 +435,10 @@ const Analytics = () => {
               ? reportStats.noiseLevels.map(n => n.count)
               : [1],
             backgroundColor: hasData 
-              ? reportStats.noiseLevels.map(n => n.color)
+              ? reportStats.noiseLevels.map(n => colorMap[n.level] || n.color)
               : ['#CCCCCC'],
             borderColor: hasData 
-              ? reportStats.noiseLevels.map(n => {
-                  if (n.level === 'green') return '#388E3C';
-                  if (n.level === 'yellow') return '#F57C00';
-                  return '#D32F2F';
-                })
+              ? reportStats.noiseLevels.map(n => borderMap[n.level] || '#999')
               : ['#AAAAAA'],
             borderWidth: 1
           }]
@@ -431,28 +448,15 @@ const Analytics = () => {
           maintainAspectRatio: false,
           cutout: '60%',
           plugins: {
-            legend: {
-              position: 'top',
-              labels: {
-                color: '#333',
-                font: { size: 12 }
-              }
-            },
-            title: {
-              display: true,
-              text: `Noise Level Distribution - ${getPeriodTitle()}`,
-              color: '#8B4513',
-              font: { size: 14, weight: 'bold' }
-            },
+            legend: { position: 'top', labels: { color: '#333', font: { size: 12 } } },
+            title: { display: true, text: `Noise Level Distribution - ${getPeriodTitle()}`, color: '#8B4513', font: { size: 14, weight: 'bold' } },
             tooltip: {
               callbacks: {
                 label: function (context) {
                   if (!hasData) return 'No data available';
-                  const label = context.label || '';
                   const value = context.raw || 0;
-                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
-                  return `${label}: ${value} reports (${percentage}%)`;
+                  const percentage = periodTotal > 0 ? Math.round((value / periodTotal) * 100) : 0;
+                  return `${context.label}: ${value} reports (${percentage}%)`;
                 }
               }
             }
@@ -644,6 +648,37 @@ const Analytics = () => {
       });
       setReportTrendChart(chart);
     }
+
+    // 7. AI Top Detections Chart (Bar)
+    if (decibelChartRef.current && aiSummary?.topDetections?.length > 0) {
+      const ctx = decibelChartRef.current.getContext('2d');
+      if (decibelChart) decibelChart.destroy();
+      const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: aiSummary.topDetections.map(d => d.detection),
+          datasets: [{ label: 'Reports', data: aiSummary.topDetections.map(d => d.count), backgroundColor: 'rgba(33,150,243,0.7)', borderColor: '#1565C0', borderWidth: 1 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: 'Top AI Detections', color: '#8B4513', font: { size: 14, weight: 'bold' } } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } } }
+      });
+      setDecibelChart(chart);
+    }
+
+    // 8. Distance Distribution Chart (Doughnut)
+    if (distanceChartRef.current && aiSummary?.distanceDistribution?.length > 0) {
+      const ctx = distanceChartRef.current.getContext('2d');
+      if (distanceChart) distanceChart.destroy();
+      const distColors = { 'Very Close': '#F44336', 'Close': '#FF9800', 'Moderate': '#FFC107', 'Far': '#4CAF50', 'Very Far': '#2196F3', 'Unknown': '#9E9E9E' };
+      const chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: aiSummary.distanceDistribution.map(d => d.category),
+          datasets: [{ data: aiSummary.distanceDistribution.map(d => d.count), backgroundColor: aiSummary.distanceDistribution.map(d => distColors[d.category] || '#8B4513'), borderWidth: 1 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '55%', plugins: { legend: { position: 'top', labels: { color: '#333', font: { size: 11 } } }, title: { display: true, text: 'Distance Distribution (AI)', color: '#8B4513', font: { size: 14, weight: 'bold' } }, tooltip: { callbacks: { label: (ctx) => { const total = ctx.dataset.data.reduce((a, b) => a + b, 0); return `${ctx.label}: ${ctx.raw} (${Math.round((ctx.raw / total) * 100)}%)`; } } } } }
+      });
+      setDistanceChart(chart);
+    }
   };
 
   // Get default labels based on period (only used when API doesn't provide labels)
@@ -704,20 +739,23 @@ const Analytics = () => {
     </div>
   );
 
-  const renderNoiseLevelStats = () => (
-    <div className="noise-level-stats">
-      {dashboardData?.reportStats?.noiseLevels?.map((level, index) => (
-        <div key={index} className="noise-level-item">
-          <div className="noise-level-header">
-            <div className="noise-level-indicator" style={{ backgroundColor: level.color }} />
-            <div className="noise-level-name">{level.level?.charAt(0).toUpperCase() + level.level?.slice(1)}</div>
+  const renderNoiseLevelStats = () => {
+    const colorMap = { green: '#4CAF50', yellow: '#FFC107', red: '#F44336', critical: '#9C27B0' };
+    return (
+      <div className="noise-level-stats">
+        {dashboardData?.reportStats?.noiseLevels?.map((level, index) => (
+          <div key={index} className="noise-level-item">
+            <div className="noise-level-header">
+              <div className="noise-level-indicator" style={{ backgroundColor: colorMap[level.level] || level.color }} />
+              <div className="noise-level-name">{level.level?.charAt(0).toUpperCase() + level.level?.slice(1)}</div>
+            </div>
+            <div className="noise-level-count">{level.count || 0}</div>
+            <div className="noise-level-percent">{level.percentage || 0}%</div>
           </div>
-          <div className="noise-level-count">{level.count || 0}</div>
-          <div className="noise-level-percent">{level.percentage || 0}%</div>
-        </div>
-      ))}
-    </div>
-  );
+        ))}
+      </div>
+    );
+  };
 
   const renderReportStatusStats = () => (
     <div className="report-status-stats">
@@ -750,7 +788,7 @@ const Analytics = () => {
     </div>
   );
 
-  // FIXED: Handle location object properly
+  // FIXED: Handle location object properly + AI chips
   const renderRecentActivityList = () => (
     <div className="activity-list">
       {dashboardData?.recentActivity?.length > 0 ? (
@@ -770,19 +808,22 @@ const Analytics = () => {
                 {activity.user} {activity.action}
                 {activity.reason && `: ${activity.reason}`}
               </div>
-              {/* FIXED: Check if location is an object or string */}
               {activity.location && (
                 <div className="activity-location">
-                  {typeof activity.location === 'object' 
+                  📍 {typeof activity.location === 'object'
                     ? activity.location.address || activity.location.formattedAddress || 'Location available'
                     : activity.location}
                 </div>
               )}
-              {activity.noiseLevel && (
-                <div className="activity-noise-level">
-                  Noise Level: <span className={`noise-badge ${activity.noiseLevel}`}>
-                    {activity.noiseLevel}
-                  </span>
+              {activity.type === 'report' && (activity.averageDecibel || activity.distanceCategory || activity.noiseLevel) && (
+                <div className="activity-ai-chips">
+                  {activity.noiseLevel && (
+                    <span className={`activity-chip noise-${activity.noiseLevel}`}>
+                      {activity.noiseLevel === 'critical' ? '🔴 Critical' : activity.noiseLevel === 'red' ? '🚨 High' : activity.noiseLevel === 'yellow' ? '⚠️ Medium' : '🟢 Low'}
+                    </span>
+                  )}
+                  {activity.averageDecibel && <span className="activity-chip decibel">🔊 {activity.averageDecibel} dB</span>}
+                  {activity.distanceCategory && <span className="activity-chip distance">📏 {activity.distanceCategory}</span>}
                 </div>
               )}
             </div>
@@ -944,9 +985,17 @@ const Analytics = () => {
               {renderStatCard('Total Users', dashboardData.userStats?.totalUsers, 'people', '#8B4513')}
               {renderStatCard('Active Users', dashboardData.userStats?.activeUsers, 'person', '#DAA520')}
               {renderStatCard('New Users', dashboardData.userStats?.newUsers, 'person_add', '#B8860B')}
-              {renderStatCard('Total Reports', dashboardData.reportStats?.totalReports, 'description', '#8B7355')}
-              {renderStatCard(`${getPeriodTitle()} Reports`, dashboardData.reportStats?.periodReports, 'assignment', '#E67E22')}
+              {renderStatCard(
+                selectedPeriod === 'monthly' && selectedMonth ? `${selectedMonth.label} Reports` : 'Period Reports',
+                dashboardData.reportStats?.periodReports,
+                'description',
+                '#8B7355'
+              )}
+              {renderStatCard('Total Reports (All)', dashboardData.reportStats?.totalReports, 'assignment', '#E67E22')}
               {renderStatCard('Resolved Reports', dashboardData.reportStats?.resolvedReports || 0, 'check_circle', '#4CAF50')}
+              {aiSummary?.summary?.totalAiReports > 0 && renderStatCard('AI Analyzed', aiSummary.summary.totalAiReports, 'psychology', '#9C27B0')}
+              {aiSummary?.summary?.avgDecibel > 0 && renderStatCard('Avg Decibel', `${aiSummary.summary.avgDecibel} dB`, 'volume_up', '#2196F3')}
+              {aiSummary?.summary?.totalReportable > 0 && renderStatCard('Reportable', aiSummary.summary.totalReportable, 'crisis_alert', '#F44336')}
             </div>
 
             {/* Charts Section - All charts are always visible */}
@@ -1026,6 +1075,30 @@ const Analytics = () => {
                     <canvas ref={reportTrendChartRef} />
                   </div>
                 </div>
+
+                {/* AI Top Detections */}
+                {aiSummary?.topDetections?.length > 0 && (
+                  <div className="chart-card half-width">
+                    <div className="chart-header">
+                      <div className="chart-title">🤖 Top AI Detections</div>
+                    </div>
+                    <div className="chart-container" style={{ height: '250px' }}>
+                      <canvas ref={decibelChartRef} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Distance Distribution */}
+                {aiSummary?.distanceDistribution?.length > 0 && (
+                  <div className="chart-card half-width">
+                    <div className="chart-header">
+                      <div className="chart-title">📍 Distance Distribution</div>
+                    </div>
+                    <div className="chart-container" style={{ height: '250px' }}>
+                      <canvas ref={distanceChartRef} />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

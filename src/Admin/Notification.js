@@ -30,7 +30,7 @@ const Notifications = () => {
   const modalRef = useRef(null);
 
   // API URL
-  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
+  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
 
   // ========== DEFINE FUNCTIONS WITH useCallback FIRST ==========
 
@@ -95,14 +95,16 @@ const Notifications = () => {
         const unread = markedNotifications.filter(n => !n.read).length;
         const reports = markedNotifications.filter(n => n.type === 'report').length;
         const registrations = markedNotifications.filter(n => n.type === 'registration').length;
-        const critical = markedNotifications.filter(n => n.priority === 'emergency').length;
+        const critical = markedNotifications.filter(n => n.priority === 'emergency' || n.priority === 'critical').length;
+        const reportable = markedNotifications.filter(n => n.ai && n.ai.isReportable).length;
 
         setStats({
           total: markedNotifications.length,
           unread,
           reports,
           registrations,
-          critical
+          critical,
+          reportable
         });
 
         setFetchError(null);
@@ -134,7 +136,10 @@ const Notifications = () => {
         filtered = filtered.filter(n => n.type === 'registration');
         break;
       case 'critical':
-        filtered = filtered.filter(n => n.priority === 'emergency');
+        filtered = filtered.filter(n => n.priority === 'emergency' || n.priority === 'critical');
+        break;
+      case 'reportable':
+        filtered = filtered.filter(n => n.ai && n.ai.isReportable);
         break;
       default:
         break;
@@ -399,6 +404,7 @@ const Notifications = () => {
 
   // ========== GET NOTIFICATION STYLE ==========
   const getNotificationStyle = (notification) => {
+    if (notification.priority === 'critical') return 'critical';
     if (notification.priority === 'emergency') return 'emergency';
     if (notification.priority === 'high') return 'high';
     if (notification.priority === 'medium') return 'medium';
@@ -502,9 +508,19 @@ const Notifications = () => {
 
           {notification.noiseLevel && (
             <div className={`notification-badge ${notification.noiseLevel}`}>
-              {notification.noiseLevel === 'red' && '🔴 High'}
-              {notification.noiseLevel === 'yellow' && '🟡 Medium'}
+              {notification.noiseLevel === 'critical' && '🔴 Critical'}
+              {notification.noiseLevel === 'red' && '🚨 High'}
+              {notification.noiseLevel === 'yellow' && '⚠️ Medium'}
               {notification.noiseLevel === 'green' && '🟢 Low'}
+            </div>
+          )}
+
+          {/* AI data chips */}
+          {notification.ai && (notification.ai.averageDecibel || notification.ai.distanceCategory || notification.ai.isReportable) && (
+            <div className="notification-ai-chips">
+              {notification.ai.averageDecibel && <span className="ai-chip decibel">🔊 {notification.ai.averageDecibel} dB</span>}
+              {notification.ai.distanceCategory && <span className="ai-chip distance">📍 {notification.ai.distanceCategory}</span>}
+              {notification.ai.isReportable && <span className="ai-chip reportable">⚡ Reportable</span>}
             </div>
           )}
         </div>
@@ -546,6 +562,7 @@ const Notifications = () => {
 
           <div className="modal-content">
             <div className={`detail-priority-badge ${priority}`}>
+              {priority === 'critical' && '🔴 CRITICAL'}
               {priority === 'emergency' && '🚨 EMERGENCY'}
               {priority === 'high' && '⚠️ HIGH PRIORITY'}
               {priority === 'medium' && '📢 MEDIUM PRIORITY'}
@@ -623,8 +640,9 @@ const Notifications = () => {
                     <div className="detail-info">
                       <span className="detail-label">Noise Level:</span>
                       <span className={`detail-value noise-level-badge ${selectedNotification.noiseLevel}`}>
-                        {selectedNotification.noiseLevel === 'red' && '🔴 High'}
-                        {selectedNotification.noiseLevel === 'yellow' && '🟡 Medium'}
+                        {selectedNotification.noiseLevel === 'critical' && '🔴 Critical'}
+                        {selectedNotification.noiseLevel === 'red' && '🚨 High'}
+                        {selectedNotification.noiseLevel === 'yellow' && '⚠️ Medium'}
                         {selectedNotification.noiseLevel === 'green' && '🟢 Low'}
                       </span>
                     </div>
@@ -636,6 +654,49 @@ const Notifications = () => {
                     </div>
                   )}
                 </div>
+
+                {/* AI Analysis Section */}
+                {selectedNotification.ai && (selectedNotification.ai.averageDecibel || selectedNotification.ai.distanceCategory || selectedNotification.ai.topDetection) && (
+                  <div className="detail-section">
+                    <h3 className="detail-section-title">🤖 AI Analysis</h3>
+                    {selectedNotification.ai.topDetection && (
+                      <div className="detail-info">
+                        <span className="detail-label">Top Detection:</span>
+                        <span className="detail-value">{selectedNotification.ai.topDetection}{selectedNotification.ai.topConfidence && <span className="confidence-badge"> ({Math.round(selectedNotification.ai.topConfidence * 100)}%)</span>}</span>
+                      </div>
+                    )}
+                    {selectedNotification.ai.averageDecibel && (
+                      <div className="detail-info">
+                        <span className="detail-label">Avg Decibel:</span>
+                        <span className="detail-value">🔊 {selectedNotification.ai.averageDecibel} dB{selectedNotification.ai.maxDecibel && ` (max: ${selectedNotification.ai.maxDecibel} dB)`}</span>
+                      </div>
+                    )}
+                    {selectedNotification.ai.estimatedDistance && (
+                      <div className="detail-info">
+                        <span className="detail-label">Est. Distance:</span>
+                        <span className="detail-value">📍 {selectedNotification.ai.estimatedDistance}m{selectedNotification.ai.distanceCategory && ` — ${selectedNotification.ai.distanceCategory}`}</span>
+                      </div>
+                    )}
+                    {selectedNotification.ai.filesAnalyzed > 0 && (
+                      <div className="detail-info">
+                        <span className="detail-label">Files Analyzed:</span>
+                        <span className="detail-value">{selectedNotification.ai.filesAnalyzed}</span>
+                      </div>
+                    )}
+                    {selectedNotification.ai.isReportable && (
+                      <div className="detail-info">
+                        <span className="detail-label">Reportable:</span>
+                        <span className="detail-value reportable-badge">⚡ Yes — actionable noise detected</span>
+                      </div>
+                    )}
+                    {selectedNotification.ai.severeCount > 0 && (
+                      <div className="detail-info">
+                        <span className="detail-label">Severe Detections:</span>
+                        <span className="detail-value severe-badge">🔴 {selectedNotification.ai.severeCount} severe/critical</span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {locationString && (
                   <div className="detail-section">
@@ -858,6 +919,13 @@ const Notifications = () => {
                 <div className="stat-label">Critical</div>
               </div>
             </div>
+            <div className="stat-card reportable">
+              <div className="stat-icon">⚡</div>
+              <div className="stat-info">
+                <div className="stat-value">{stats.reportable || 0}</div>
+                <div className="stat-label">Reportable</div>
+              </div>
+            </div>
           </div>
 
           {/* Filters */}
@@ -868,6 +936,7 @@ const Notifications = () => {
               <FilterButton value="reports" label="Reports" count={stats.reports} />
               <FilterButton value="registrations" label="Registrations" count={stats.registrations} />
               <FilterButton value="critical" label="Critical" count={stats.critical} />
+              <FilterButton value="reportable" label="Reportable" count={stats.reportable || 0} />
             </div>
 
             <div className="action-group">

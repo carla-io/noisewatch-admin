@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import './Export.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
@@ -27,7 +27,7 @@ const Export = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [users, setUsers] = useState([]);
 
-  const API_BASE_URL =  'https://backend-noisewatch.vercel.app';
+  const API_BASE_URL =  'https://backend-noisewatch-mix.vercel.app';
 
   // Period options
   const periods = [
@@ -356,11 +356,18 @@ const Export = () => {
         worksheetData = data.map(report => ({
           'Report ID': report._id,
           'Reported By': removeEmojis(getUsernameFromId(report.userId)),
-          'Reason': removeEmojis(report.reason || 'N/A'),
+          'Reason / Detection': removeEmojis((report.aiSummary && report.aiSummary.topDetection) || report.reason || 'N/A'),
           'Noise Level': report.noiseLevel?.toUpperCase() || 'N/A',
           'Status': report.status || 'N/A',
           'Location': removeEmojis(getLocationString(report.location)),
+          'City': (report.location && report.location.address && report.location.address.city) || report.location_address_city || 'N/A',
           'Media Type': report.mediaType || 'N/A',
+          'Files': (report.attachments && report.attachments.length) || 1,
+          'Avg Decibel (dB)': (report.aiSummary && report.aiSummary.averageDecibel != null ? report.aiSummary.averageDecibel : report.ai_decibel != null ? report.ai_decibel : 'N/A'),
+          'Max Decibel (dB)': (report.aiSummary && report.aiSummary.maxDecibel != null ? report.aiSummary.maxDecibel : 'N/A'),
+          'Est. Distance (m)': (report.aiSummary && report.aiSummary.estimatedDistance != null ? report.aiSummary.estimatedDistance : report.ai_distance_meters != null ? report.ai_distance_meters : 'N/A'),
+          'Distance Category': (report.aiSummary && report.aiSummary.distanceCategory) || report.ai_distance_category || 'N/A',
+          'Reportable': ((report.aiSummary && report.aiSummary.reportableCount) || 0) > 0 ? 'Yes' : 'No',
           'Consecutive Days': report.consecutiveDays || 1,
           'Created At': formatDate(report.createdAt),
         }));
@@ -437,15 +444,17 @@ const Export = () => {
       let tableBody = [];
 
       if (exportType === 'reports') {
-        tableHeaders = [['ID', 'Reported By', 'Reason', 'Level', 'Status', 'Location', 'Date']];
+        tableHeaders = [['ID', 'Reported By', 'Detection', 'Level', 'Status', 'City', 'dB', 'Distance', 'Date']];
 
         tableBody = data.slice(0, 100).map(report => [
           report._id.slice(-6),
           getUsernameFromId(report.userId),
-          (report.reason || 'N/A').substring(0, 20),
+          ((report.aiSummary && report.aiSummary.topDetection) || report.reason || 'N/A').substring(0, 18),
           report.noiseLevel?.toUpperCase() || 'N/A',
           report.status || 'N/A',
-          getLocationString(report.location).substring(0, 25),
+          ((report.location && report.location.address && report.location.address.city) || report.location_address_city || getLocationString(report.location)).substring(0, 15),
+          (report.aiSummary && report.aiSummary.averageDecibel != null ? report.aiSummary.averageDecibel : report.ai_decibel != null ? report.ai_decibel : '-'),
+          ((report.aiSummary && report.aiSummary.distanceCategory) || report.ai_distance_category || '-').substring(0, 12),
           formatDateShort(report.createdAt)
         ]);
       } else {
@@ -747,10 +756,12 @@ const Export = () => {
                           <>
                             <th>ID</th>
                             <th>Reported By</th>
-                            <th>Reason</th>
+                            <th>Detection</th>
                             <th>Noise Level</th>
                             <th>Status</th>
-                            <th>Location</th>
+                            <th>City</th>
+                            <th>dB</th>
+                            <th>Distance</th>
                             <th>Date</th>
                           </>
                         ) : (
@@ -771,18 +782,12 @@ const Export = () => {
                             <>
                               <td>{item._id?.slice(-6) || 'N/A'}</td>
                               <td>{getUsernameFromId(item.userId)}</td>
-                              <td>{item.reason || 'N/A'}</td>
-                              <td>
-                                <span className={`noise-badge ${item.noiseLevel || 'unknown'}`}>
-                                  {item.noiseLevel?.toUpperCase() || 'N/A'}
-                                </span>
-                              </td>
-                              <td>
-                                <span className={`status-badge ${item.status || 'pending'}`}>
-                                  {item.status || 'pending'}
-                                </span>
-                              </td>
-                              <td>{getLocationString(item.location).substring(0, 20)}...</td>
+                              <td>{(item.aiSummary && item.aiSummary.topDetection) || item.reason || 'N/A'}</td>
+                              <td><span className={`noise-badge ${item.noiseLevel || 'unknown'}`}>{item.noiseLevel?.toUpperCase() || 'N/A'}</span></td>
+                              <td><span className={`status-badge ${item.status || 'pending'}`}>{item.status || 'pending'}</span></td>
+                              <td>{(item.location && item.location.address && item.location.address.city) || item.location_address_city || getLocationString(item.location).substring(0, 15)}</td>
+                              <td>{(item.aiSummary && item.aiSummary.averageDecibel != null ? item.aiSummary.averageDecibel : item.ai_decibel != null ? item.ai_decibel : '-')}</td>
+                              <td>{(item.aiSummary && item.aiSummary.distanceCategory) || item.ai_distance_category || '-'}</td>
                               <td>{formatDateShort(item.createdAt)}</td>
                             </>
                           ) : (

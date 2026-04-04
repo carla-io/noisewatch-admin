@@ -34,7 +34,7 @@ const NoiseReports = ({ navigation }) => {
   const searchInputRef = useRef(null);
 
   // API endpoint - use the deployed backend
-  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
+  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
 
   // ✅ ADD THIS AUTHENTICATION CHECK
   useEffect(() => {
@@ -192,7 +192,15 @@ useEffect(() => {
         noiseLevel: r.noiseLevel || 'green',
         consecutiveDays: r.consecutiveDays || 1,
         status: r.status || 'pending',
-        id: r._id || r.id
+        id: r._id || r.id,
+        // AI enriched fields
+        topDetection: r.topDetection || (r.aiSummary && r.aiSummary.topDetection) || r.reason,
+        averageDecibel: r.averageDecibel != null ? r.averageDecibel : (r.aiSummary && r.aiSummary.averageDecibel != null ? r.aiSummary.averageDecibel : r.ai_decibel != null ? r.ai_decibel : null),
+        estimatedDistance: r.estimatedDistance != null ? r.estimatedDistance : (r.aiSummary && r.aiSummary.estimatedDistance != null ? r.aiSummary.estimatedDistance : r.ai_distance_meters != null ? r.ai_distance_meters : null),
+        distanceCategory: r.distanceCategory || (r.aiSummary && r.aiSummary.distanceCategory) || r.ai_distance_category || null,
+        isReportable: r.isReportable != null ? r.isReportable : ((r.aiSummary && r.aiSummary.reportableCount) || 0) > 0,
+        fileCount: r.fileCount || (r.attachments && r.attachments.length) || 1,
+        city: r.city || (r.location && r.location.address && r.location.address.city) || r.location_address_city || null,
       }));
       
       setReports(transformed);
@@ -396,7 +404,11 @@ useEffect(() => {
     const { noiseLevel, consecutiveDays } = report;
     const responses = [];
 
-    if (noiseLevel === "red") {
+    if (noiseLevel === "critical") {
+      responses.push({ status: 'action_required', text: "CRITICAL noise level detected. A barangay officer has been immediately dispatched to address this situation.", label: 'Action Required', icon: 'crisis_alert' });
+      responses.push({ status: 'monitoring', text: "Critical noise report received. Barangay is actively monitoring and coordinating response.", label: 'Monitoring', icon: 'visibility' });
+      responses.push({ status: 'resolved', text: "Critical noise complaint has been resolved. Appropriate action has been taken by the barangay.", label: 'Resolved', icon: 'check_circle' });
+    } else if (noiseLevel === "red") {
       responses.push({
         status: 'monitoring',
         text: `We have received your report. The barangay is monitoring this location. Progress: Day ${consecutiveDays} of 3 consecutive reports for RED noise.`,
@@ -726,9 +738,9 @@ const playAudio = async (audioUri, reportId) => {
     return '📢';
   };
 
-  const getNoiseLevelColor = (level) => ({ red: '#F44336', yellow: '#FFC107', green: '#4CAF50' }[level] || '#f6f6f6');
-  const getNoiseLevelBg = (level) => ({ red: '#FFEBEE', yellow: '#FFF9C4', green: '#E8F5E9' }[level] || '#F5F5F5');
-  const getNoiseLevelLabel = (level) => ({ red: 'High', yellow: 'Medium', green: 'Low' }[level] || 'Unknown');
+  const getNoiseLevelColor = (level) => ({ critical: '#9C27B0', red: '#F44336', yellow: '#FFC107', green: '#4CAF50' }[level] || '#f6f6f6');
+  const getNoiseLevelBg = (level) => ({ critical: '#F3E5F5', red: '#FFEBEE', yellow: '#FFF9C4', green: '#E8F5E9' }[level] || '#F5F5F5');
+  const getNoiseLevelLabel = (level) => ({ critical: 'Critical', red: 'High', yellow: 'Medium', green: 'Low' }[level] || 'Unknown');
   const getStatusColor = (status) => ({ 
     pending: '#f8eaea', 
     action_required: '#F44336', 
@@ -806,187 +818,90 @@ const playAudio = async (audioUri, reportId) => {
     return url;
   };
 
-  // Render media based on mediaType
+  // Render a single audio player
+  const renderAudioPlayer = (audioUrl, playerKey, label, aiData) => {
+    const currentTime = audioProgress[playerKey] || 0;
+    const duration = audioDuration[playerKey] || 0;
+    const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
+    const url = transformAudioUrl(audioUrl);
+    return (
+      <div className="media-player-container" key={playerKey}>
+        <div className="media-player-header">
+          <div className="media-type-badge"><span className="material-icons">audiotrack</span><span>{label || 'AUDIO'}</span></div>
+          {aiData && aiData.decibel && <span className="media-ai-chip decibel">🔊 {aiData.decibel} dB</span>}
+          {aiData && aiData.distance && aiData.distance.category && <span className="media-ai-chip distance">📏 {aiData.distance.category}</span>}
+          {aiData && aiData.is_reportable && <span className="media-ai-chip reportable">⚡ Reportable</span>}
+        </div>
+        <div className="audio-player">
+          <div className="audio-controls">
+            <button className="play-pause-button" onClick={(e) => { e.stopPropagation(); playAudio(url, playerKey); }} disabled={!url}>
+              <span className="material-icons">{playingAudio === playerKey ? 'pause' : 'play_arrow'}</span>
+            </button>
+            <div className="progress-container">
+              <div className="time-display"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
+              <input type="range" min="0" max="100" value={progressPercent} onChange={(e) => handleAudioProgress(playerKey, parseFloat(e.target.value))} className="progress-bar" disabled={!url || playingAudio !== playerKey} />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Render a single video player
+  const renderVideoPlayer = (videoUrl, playerKey, label, aiData) => {
+    const isFullscreen = fullscreenVideo === playerKey;
+    return (
+      <div className="media-player-container" key={playerKey}>
+        <div className="media-player-header">
+          <div className="media-type-badge"><span className="material-icons">videocam</span><span>{label || 'VIDEO'}</span></div>
+          {aiData && aiData.decibel && <span className="media-ai-chip decibel">🔊 {aiData.decibel} dB</span>}
+          {aiData && aiData.distance && aiData.distance.category && <span className="media-ai-chip distance">📏 {aiData.distance.category}</span>}
+          {aiData && aiData.is_reportable && <span className="media-ai-chip reportable">⚡ Reportable</span>}
+          <button className="fullscreen-button" onClick={(e) => { e.stopPropagation(); toggleFullscreen(playerKey); }} title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}>
+            <span className="material-icons">{isFullscreen ? 'fullscreen_exit' : 'fullscreen'}</span>
+          </button>
+        </div>
+        <div className={`video-player ${isFullscreen ? 'video-fullscreen' : ''}`}>
+          {videoLoading[playerKey] && <div className="media-loading"><div className="loading-spinner"></div><span>Loading video...</span></div>}
+          <video ref={el => videoRefs.current[playerKey] = el} src={videoUrl} className={`video-element ${isFullscreen ? 'video-element-fullscreen' : ''}`} controls preload="metadata" crossOrigin="anonymous" onLoadStart={() => handleVideoLoad(playerKey)} onLoadedData={() => handleVideoLoaded(playerKey)} onCanPlay={() => handleVideoLoaded(playerKey)} onError={() => handleVideoError(playerKey)} />
+        </div>
+      </div>
+    );
+  };
+
+  // Render media — supports multi-file attachments AND single mediaUrl fallback
   const renderMediaSection = (report) => {
-    if (!report.mediaUrl || !report.mediaType) {
-      return null;
-    }
-
-    if (report.mediaType === 'audio') {
-      const currentTime = audioProgress[report._id] || 0;
-      const duration = audioDuration[report._id] || 0;
-      const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-      const audioUrl = transformAudioUrl(report.mediaUrl);
-
+    if (report.attachments && report.attachments.length > 0) {
       return (
         <div className="detail-section">
           <div className="detail-header">
-            <span className="material-icons">audiotrack</span>
-            <div className="detail-label">Audio Recording</div>
-            <span className="cloudinary-indicator">Cloudinary</span>
+            <span className="material-icons">perm_media</span>
+            <div className="detail-label">Media Files <span className="files-analyzed-badge" style={{ marginLeft: 8 }}>{report.attachments.length} file{report.attachments.length > 1 ? 's' : ''}</span></div>
           </div>
-          
-          <div className="media-player-container">
-            <div className="media-player-header">
-              <div className="media-type-badge">
-                <span className="material-icons">audiotrack</span>
-                <span>AUDIO</span>
-              </div>
-              <div className="cloudinary-badge">Cloudinary</div>
-            </div>
-
-            <div className="audio-player">
-              <div className="audio-controls">
-                <button 
-                  className="play-pause-button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    playAudio(audioUrl, report._id);
-                  }}
-                  disabled={!audioUrl}
-                >
-                  <span className="material-icons">
-                    {playingAudio === report._id ? "pause" : "play_arrow"}
-                  </span>
-                </button>
-
-                <div className="progress-container">
-                  <div className="time-display">
-                    <span>{formatTime(currentTime)}</span>
-                    <span>{formatTime(duration)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={progressPercent}
-                    onChange={(e) => handleAudioProgress(report._id, parseFloat(e.target.value))}
-                    className="progress-bar"
-                    disabled={!audioUrl || playingAudio !== report._id}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="media-info">
-              <div className="media-details">
-                <small>Type: {report.mediaType}</small>
-                <small>Status: {report.status || 'pending'}</small>
-                <small>Format: Cloudinary</small>
-              </div>
-              {process.env.NODE_ENV === 'development' && (
-                <div className="debug-info">
-                  <small>URL: {audioUrl?.substring(0, 50)}...</small>
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      debugMediaUrl(audioUrl);
-                    }}
-                    className="debug-button-small"
-                  >
-                    Debug
-                  </button>
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      console.log('Audio state:', {
-                        playing: playingAudio === report._id,
-                        duration: audioDuration[report._id],
-                        progress: audioProgress[report._id],
-                        audioRef: audioRef.current
-                      });
-                    }}
-                    className="debug-button-small"
-                  >
-                    State
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+          {report.attachments.map((att, idx) => {
+            const playerKey = `${report._id}_${idx}`;
+            const label = att.fileName ? `${idx + 1}. ${att.fileName}` : `File ${idx + 1}`;
+            const aiData = report.aiResults && (report.aiResults.find(r => r.fileIndex === idx) || report.aiResults[idx]);
+            if (att.type === 'audio') return renderAudioPlayer(att.url, playerKey, label, aiData);
+            if (att.type === 'video') return renderVideoPlayer(att.url, playerKey, label, aiData);
+            return null;
+          })}
         </div>
       );
     }
-
-    if (report.mediaType === 'video') {
-      const isFullscreen = fullscreenVideo === report._id;
-
-      return (
-        <div className="detail-section">
-          <div className="detail-header">
-            <span className="material-icons">videocam</span>
-            <div className="detail-label">Video Recording</div>
-            <span className="cloudinary-indicator">Cloudinary</span>
-          </div>
-          
-          <div className="media-player-container">
-            <div className="media-player-header">
-              <div className="media-type-badge">
-                <span className="material-icons">videocam</span>
-                <span>VIDEO</span>
-              </div>
-              <div className="cloudinary-badge">Cloudinary</div>
-              <button 
-                className="fullscreen-button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleFullscreen(report._id);
-                }}
-                title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-              >
-                <span className="material-icons">
-                  {isFullscreen ? "fullscreen_exit" : "fullscreen"}
-                </span>
-              </button>
-            </div>
-
-            <div className={`video-player ${isFullscreen ? 'video-fullscreen' : ''}`}>
-              {videoLoading[report._id] && (
-                <div className="media-loading">
-                  <div className="loading-spinner"></div>
-                  <span>Loading video...</span>
-                </div>
-              )}
-              <video
-                ref={el => videoRefs.current[report._id] = el}
-                src={report.mediaUrl}
-                className={`video-element ${isFullscreen ? 'video-element-fullscreen' : ''}`}
-                controls
-                preload="metadata"
-                crossOrigin="anonymous"
-                onLoadStart={() => handleVideoLoad(report._id)}
-                onLoadedData={() => handleVideoLoaded(report._id)}
-                onCanPlay={() => handleVideoLoaded(report._id)}
-                onError={() => handleVideoError(report._id)}
-              />
-            </div>
-
-            <div className="media-info">
-              <div className="media-details">
-                <small>Type: {report.mediaType}</small>
-                <small>Status: {report.status || 'pending'}</small>
-                <small>Format: Cloudinary</small>
-              </div>
-              {process.env.NODE_ENV === 'development' && (
-                <div className="debug-info">
-                  <small>URL: {report.mediaUrl?.substring(0, 50)}...</small>
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      debugMediaUrl(report.mediaUrl);
-                    }}
-                    className="debug-button-small"
-                  >
-                    Debug
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
+    if (!report.mediaUrl || !report.mediaType) return null;
+    if (report.mediaType === 'audio') return (
+      <div className="detail-section">
+        <div className="detail-header"><span className="material-icons">audiotrack</span><div className="detail-label">Audio Recording</div></div>
+        {renderAudioPlayer(report.mediaUrl, report._id, 'AUDIO', null)}
+      </div>
+    );
+    if (report.mediaType === 'video') return (
+      <div className="detail-section">
+        <div className="detail-header"><span className="material-icons">videocam</span><div className="detail-label">Video Recording</div></div>
+        {renderVideoPlayer(report.mediaUrl, report._id, 'VIDEO', null)}
+      </div>
+    );
     return null;
   };
 
@@ -1173,13 +1088,20 @@ const playAudio = async (audioUri, reportId) => {
                 <div className="report-header">
                   <div className="report-header-left">
                     <div className="report-icon">
-                      {getReasonIcon(report.reason)}
-                      {report.mediaType === 'audio' && ' 🔊'}
-                      {report.mediaType === 'video' && ' 🎬'}
+                      {getReasonIcon(report.topDetection || report.reason)}
+                      {report.fileCount > 1 && <span className="file-count-badge">{report.fileCount}</span>}
+                      {report.mediaType === 'audio' && report.fileCount <= 1 && ' 🔊'}
+                      {report.mediaType === 'video' && report.fileCount <= 1 && ' 🎬'}
                     </div>
                     <div className="report-header-text">
-                      <div className="report-reason">{report.reason || 'Noise Report'}</div>
+                      <div className="report-reason">{report.topDetection || report.reason || 'Noise Report'}</div>
                       <div className="report-date">{formatDate(report.createdAt)}</div>
+                      <div className="report-ai-chips">
+                        {report.averageDecibel && <span className="report-chip decibel">🔊 {report.averageDecibel} dB</span>}
+                        {report.distanceCategory && <span className="report-chip distance">📍 {report.distanceCategory}</span>}
+                        {report.isReportable && <span className="report-chip reportable">⚡ Reportable</span>}
+                        {report.city && <span className="report-chip city">🏙️ {report.city}</span>}
+                      </div>
                     </div>
                   </div>
                   <div className="report-header-right">
@@ -1257,22 +1179,82 @@ const playAudio = async (audioUri, reportId) => {
                           <div className="detail-label">Location</div>
                         </div>
                         <div className="detail-text">
-                          Lat: {report.location.latitude?.toFixed(6)}, Lon: {report.location.longitude?.toFixed(6)}
+                          {report.city && <div className="location-city">📍 {report.city}{report.location.address && report.location.address.region ? `, ${report.location.address.region}` : ''}</div>}
+                          {report.location.latitude && <div>Lat: {report.location.latitude?.toFixed(6)}, Lon: {report.location.longitude?.toFixed(6)}</div>}
                         </div>
-                        <button 
-                          className="map-button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openMap(report.location.latitude, report.location.longitude);
-                          }}
-                        >
-                          <span className="material-icons">map</span>
-                          <span>View on Map</span>
-                        </button>
+                        {report.location.latitude && (
+                          <button 
+                            className="map-button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openMap(report.location.latitude, report.location.longitude);
+                            }}
+                          >
+                            <span className="material-icons">map</span>
+                            <span>View on Map</span>
+                          </button>
+                        )}
                       </div>
                     )}
 
-                    {/* Render media based on mediaType */}
+                    {/* AI Analysis Section */}
+                    {(report.aiSummary || report.averageDecibel || report.distanceCategory || report.estimatedDistance || report.ai_distance_meters) && (
+                      <div className="detail-section ai-section">
+                        <div className="detail-header">
+                          <span className="material-icons">psychology</span>
+                          <div className="detail-label">AI Analysis</div>
+                          {report.aiSummary && report.aiSummary.filesAnalyzed > 0 && (
+                            <span className="files-analyzed-badge">{report.aiSummary.filesAnalyzed} file{report.aiSummary.filesAnalyzed > 1 ? 's' : ''} analyzed</span>
+                          )}
+                        </div>
+                        <div className="ai-details-grid">
+                          {report.aiSummary && report.aiSummary.topDetection && (
+                            <div className="ai-detail-item">
+                              <span className="ai-detail-label">Top Detection</span>
+                              <span className="ai-detail-value">{report.aiSummary.topDetection}{report.aiSummary.topConfidence && <span className="confidence"> ({Math.round(report.aiSummary.topConfidence * 100)}%)</span>}</span>
+                            </div>
+                          )}
+                          {(report.averageDecibel || (report.aiSummary && report.aiSummary.averageDecibel) || report.ai_decibel) && (
+                            <div className="ai-detail-item">
+                              <span className="ai-detail-label">Avg Decibel</span>
+                              <span className="ai-detail-value decibel-value">🔊 {report.averageDecibel || (report.aiSummary && report.aiSummary.averageDecibel) || report.ai_decibel} dB{(report.aiSummary && report.aiSummary.maxDecibel) && <span className="confidence"> (max: {report.aiSummary.maxDecibel} dB)</span>}</span>
+                            </div>
+                          )}
+                          {(report.estimatedDistance || (report.aiSummary && report.aiSummary.estimatedDistance) || report.ai_distance_meters) && (
+                            <div className="ai-detail-item">
+                              <span className="ai-detail-label">Est. Distance</span>
+                              <span className="ai-detail-value distance-value">📏 {report.estimatedDistance || (report.aiSummary && report.aiSummary.estimatedDistance) || report.ai_distance_meters}m{(report.distanceCategory || (report.aiSummary && report.aiSummary.distanceCategory) || report.ai_distance_category) && <span className="distance-cat"> — {report.distanceCategory || (report.aiSummary && report.aiSummary.distanceCategory) || report.ai_distance_category}</span>}</span>
+                            </div>
+                          )}
+                          {(report.ai_distance_description || (report.aiResults && report.aiResults[0] && report.aiResults[0].distance && report.aiResults[0].distance.description)) && (
+                            <div className="ai-detail-item">
+                              <span className="ai-detail-label">Distance Info</span>
+                              <span className="ai-detail-value">{report.ai_distance_description || (report.aiResults[0].distance && report.aiResults[0].distance.description)}</span>
+                            </div>
+                          )}
+                          {(report.ai_distance_reference_sound || (report.aiResults && report.aiResults[0] && report.aiResults[0].distance && report.aiResults[0].distance.reference_sound)) && (
+                            <div className="ai-detail-item">
+                              <span className="ai-detail-label">Similar To</span>
+                              <span className="ai-detail-value">🔉 {report.ai_distance_reference_sound || (report.aiResults[0].distance && report.aiResults[0].distance.reference_sound)}</span>
+                            </div>
+                          )}
+                          {report.isReportable && (
+                            <div className="ai-detail-item">
+                              <span className="ai-detail-label">Reportable</span>
+                              <span className="ai-detail-value reportable-value">⚡ Yes — actionable noise</span>
+                            </div>
+                          )}
+                          {report.aiSummary && report.aiSummary.severeCount > 0 && (
+                            <div className="ai-detail-item">
+                              <span className="ai-detail-label">Severe</span>
+                              <span className="ai-detail-value severe-value">🔴 {report.aiSummary.severeCount} severe/critical detection{report.aiSummary.severeCount > 1 ? 's' : ''}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Render media — handles both multi-file attachments and single mediaUrl */}
                     {renderMediaSection(report)}
 
                     <div className="detail-section">

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import './CustomDrawer.css';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
+const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
 
 // Custom Logout Confirmation Modal Component
 const LogoutModal = ({ isOpen, onClose, onConfirm }) => {

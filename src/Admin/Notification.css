@@ -1463,3 +1463,21 @@ input:checked+.toggle-slider:before {
     font-size: 1.1rem;
   }
 }
+
+/* ========== AI CHIPS ========== */
+.notification-ai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ai-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ai-chip.decibel { background: rgba(33,150,243,0.12); color: #1565C0; border: 1px solid rgba(33,150,243,0.3); }
+.ai-chip.distance { background: rgba(76,175,80,0.12); color: #2E7D32; border: 1px solid rgba(76,175,80,0.3); }
+.ai-chip.reportable { background: rgba(244,67,54,0.12); color: #C62828; border: 1px solid rgba(244,67,54,0.3); }
+/* ========== CRITICAL ========== */
+.notification-badge.critical { background: rgba(156,39,176,0.15); color: #6A1B9A; border: 1px solid rgba(156,39,176,0.3); }
+.noise-level-badge.critical { background: rgba(156,39,176,0.15); color: #6A1B9A; padding: 2px 8px; border-radius: 8px; }
+.detail-priority-badge.critical { background: linear-gradient(135deg, #6A1B9A, #9C27B0); color: white; }
+.notification-item.critical { border-left: 4px solid #9C27B0; }
+/* ========== AI DETAIL SECTION ========== */
+.confidence-badge { font-size: 11px; color: #757575; font-weight: 400; }
+.reportable-badge { color: #C62828; font-weight: 600; }
+.severe-badge { color: #B71C1C; font-weight: 600; }
+/* ========== REPORTABLE STAT CARD ========== */
+.stat-card.reportable { background: linear-gradient(135deg, #fff3e0, #ffe0b2); border-left: 4px solid #FF6F00; }

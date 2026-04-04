@@ -1019,3 +1019,14 @@
     min-width: auto;
   }
 }
+
+/* ========== ACTIVITY AI CHIPS ========== */
+.activity-ai-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.activity-chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+.activity-chip.decibel { background: rgba(33,150,243,0.12); color: #1565C0; }
+.activity-chip.distance { background: rgba(76,175,80,0.12); color: #2E7D32; }
+.activity-chip.noise-critical { background: rgba(156,39,176,0.12); color: #6A1B9A; }
+.activity-chip.noise-red { background: rgba(244,67,54,0.12); color: #C62828; }
+.activity-chip.noise-yellow { background: rgba(255,193,7,0.15); color: #E65100; }
+.activity-chip.noise-green { background: rgba(76,175,80,0.12); color: #2E7D32; }
+.activity-location { font-size: 11px; color: #7B5E3A; margin-top: 2px; }

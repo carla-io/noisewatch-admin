@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './Profile.css';
 
-const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
+const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
 
 const Profile = () => {
   const [profileData, setProfileData] = useState(null);

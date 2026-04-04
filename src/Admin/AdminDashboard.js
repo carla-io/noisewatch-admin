@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './AdminDashboard.css';
 import CustomDrawer from './CustomDrawer';
@@ -25,6 +25,7 @@ const AdminDashboard = () => {
   const [fetchError, setFetchError] = useState(null);
   const [apiConnected, setApiConnected] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState('weekly');
+  const [aiSummary, setAiSummary] = useState(null);
   
   // State for top locations
   const [topLocations, setTopLocations] = useState([]);
@@ -40,7 +41,7 @@ const AdminDashboard = () => {
   const [reportTrendChart, setReportTrendChart] = useState(null);
 
   // API URL
-  const API_BASE_URL = 'https://backend-noisewatch.vercel.app';
+  const API_BASE_URL = 'https://backend-noisewatch-mix.vercel.app';
 
   // Period options
   const periods = [
@@ -137,6 +138,8 @@ const AdminDashboard = () => {
     if (!dashboardData) return;
 
     const { userStats, reportStats } = dashboardData;
+    // Use periodReports for percentage calculations
+    const periodTotal = reportStats?.periodReports || reportStats?.totalReports || 0;
 
     // 1. User Growth/Activity Chart (Line)
     if (userChartRef.current) {
@@ -386,7 +389,8 @@ const AdminDashboard = () => {
 
         if (activity.type === 'report') {
           title = 'New Noise Report';
-          if (activity.noiseLevel === 'red') priority = 'emergency';
+          if (activity.noiseLevel === 'critical') priority = 'critical';
+          else if (activity.noiseLevel === 'red') priority = 'emergency';
           else if (activity.noiseLevel === 'yellow') priority = 'high';
           else priority = 'medium';
         } else if (activity.type === 'registration') {
@@ -446,6 +450,15 @@ const AdminDashboard = () => {
 
         // Generate notifications from recent activity
         generateNotifications(data.recentActivity);
+
+        // Fetch AI summary (optional)
+        try {
+          const aiRes = await fetch(`${API_BASE_URL}/analytics/ai-summary?period=${selectedPeriod}`);
+          if (aiRes.ok) {
+            const aiData = await aiRes.json();
+            if (aiData.success) setAiSummary(aiData);
+          }
+        } catch (e) { /* non-critical */ }
       } else {
         throw new Error(data.error || 'Failed to load data');
       }
@@ -658,6 +671,24 @@ const AdminDashboard = () => {
                     : activity.location}
                 </div>
               )}
+              {activity.type === 'report' && (activity.averageDecibel || activity.distanceCategory || activity.noiseLevel) && (
+                <div className="activity-ai-chips">
+                  {activity.noiseLevel && (
+                    <span className={`activity-chip noise-${activity.noiseLevel}`}>
+                      {activity.noiseLevel === 'critical' ? '🔴 Critical'
+                        : activity.noiseLevel === 'red' ? '🚨 High'
+                        : activity.noiseLevel === 'yellow' ? '⚠️ Medium'
+                        : '🟢 Low'}
+                    </span>
+                  )}
+                  {activity.averageDecibel && (
+                    <span className="activity-chip decibel">🔊 {activity.averageDecibel} dB</span>
+                  )}
+                  {activity.distanceCategory && (
+                    <span className="activity-chip distance">📏 {activity.distanceCategory}</span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ))
@@ -748,6 +779,7 @@ const AdminDashboard = () => {
 
   const getPriorityColor = (priority) => {
     switch (priority) {
+      case 'critical': return '#9C27B0';
       case 'emergency': return '#ff4444';
       case 'high': return '#ff8c00';
       case 'medium': return '#ffaa00';
@@ -852,9 +884,17 @@ const AdminDashboard = () => {
             {renderStatCard('Total Users', dashboardData.userStats?.totalUsers, 'people', '#3E2C23')}
             {renderStatCard('Active Users', dashboardData.userStats?.activeUsers, 'person', '#5D4A36')}
             {renderStatCard('New Users', dashboardData.userStats?.newUsers, 'person_add', '#D35400')}
-            {renderStatCard('Total Reports', dashboardData.reportStats?.totalReports, 'description', '#3E2C23')}
-            {renderStatCard(`${getPeriodTitle()} Reports`, dashboardData.reportStats?.periodReports, 'assignment', '#D35400')}
-            {renderStatCard('Resolved Reports', dashboardData.reportStats?.resolvedReports || 0, 'check_circle', '#4CAF50')}
+            {renderStatCard(
+              `${getPeriodTitle()} Reports`,
+              dashboardData.reportStats?.periodReports,
+              'description',
+              '#D35400'
+            )}
+            {renderStatCard('Total Reports (All)', dashboardData.reportStats?.totalReports, 'assignment', '#3E2C23')}
+            {renderStatCard('Resolved', dashboardData.reportStats?.resolvedReports || 0, 'check_circle', '#4CAF50')}
+            {aiSummary?.summary?.totalAiReports > 0 && renderStatCard('AI Analyzed', aiSummary.summary.totalAiReports, 'psychology', '#9C27B0')}
+            {aiSummary?.summary?.avgDecibel > 0 && renderStatCard('Avg Decibel', `${aiSummary.summary.avgDecibel} dB`, 'volume_up', '#2196F3')}
+            {aiSummary?.summary?.totalReportable > 0 && renderStatCard('Reportable', aiSummary.summary.totalReportable, 'crisis_alert', '#F44336')}
           </div>
 
           {/* Top Locations Section */}
