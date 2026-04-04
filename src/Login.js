@@ -176,21 +176,6 @@ const Login = () => {
     return true;
   };
 
-  // Test API connection first
-  const testAPIConnection = async () => {
-    try {
-      console.log('Testing connection to:', `${API_BASE_URL}/api/test`);
-      const response = await axios.get(`${API_BASE_URL}/api/test`, {
-        timeout: 5000
-      });
-      console.log('API test response:', response.data);
-      return response.status === 200;
-    } catch (error) {
-      console.log('API test failed:', error.message);
-      return false;
-    }
-  };
-
   const handleLogin = async () => {
     if (!validateForm()) return;
 
