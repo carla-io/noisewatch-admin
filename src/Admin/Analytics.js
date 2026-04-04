@@ -12,6 +12,7 @@ const Analytics = () => {
   const navigate = useNavigate();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState('weekly');
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [availableMonths, setAvailableMonths] = useState([]);
@@ -138,7 +139,7 @@ const Analytics = () => {
 
   useEffect(() => {
     if (selectedMonth || selectedPeriod !== 'monthly') {
-      fetchDashboardData();
+      fetchDashboardData(true);
     }
     return () => {
       destroyAllCharts();
@@ -147,9 +148,13 @@ const Analytics = () => {
   }, [selectedPeriod, selectedMonth]);
 
   // fetchDashboardData function
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (isRefresh = false) => {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       setFetchError(null);
 
       const token = localStorage.getItem('userToken');
@@ -213,6 +218,7 @@ const Analytics = () => {
       setDashboardData(null);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -704,7 +710,7 @@ const Analytics = () => {
   const closeDrawer = () => setDrawerVisible(false);
 
   const refreshAnalytics = () => {
-    fetchDashboardData();
+    fetchDashboardData(true);
   };
 
   const handlePeriodChange = (period) => {
@@ -843,7 +849,7 @@ const Analytics = () => {
     return selectedPeriod.charAt(0).toUpperCase() + selectedPeriod.slice(1);
   };
 
-  if (loading) {
+  if (loading && !refreshing) {
     return (
       <div className="analytics-container">
         <div className="loading-container fullscreen">
@@ -861,6 +867,24 @@ const Analytics = () => {
 
   return (
     <div className="analytics-container">
+      {/* Refresh overlay - subtle spinner on period change */}
+      {refreshing && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(255,255,255,0.4)',
+          zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          pointerEvents: 'none'
+        }}>
+          <div style={{
+            background: 'rgba(255,255,255,0.95)', borderRadius: '12px',
+            padding: '16px 28px', display: 'flex', alignItems: 'center', gap: '12px',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.12)'
+          }}>
+            <div className="loading-spinner"></div>
+            <span style={{ color: '#8B4513', fontWeight: 600 }}>Updating...</span>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <div className="analytics-header">
         <div className="header-gradient">
@@ -870,8 +894,8 @@ const Analytics = () => {
                 <span className="material-icons">menu</span>
               </button>
               <div className="header-actions">
-                <button onClick={refreshAnalytics} className="header-button" disabled={loading}>
-                  <span className="material-icons">refresh</span>
+                <button onClick={refreshAnalytics} className="header-button" disabled={refreshing}>
+                  <span className="material-icons" style={{ animation: refreshing ? 'spin 1s linear infinite' : 'none' }}>refresh</span>
                 </button>
               </div>
             </div>

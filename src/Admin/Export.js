@@ -66,31 +66,37 @@ const Export = () => {
 
   const filterDataByPeriod = (dataArray, periodType) => {
     const now = new Date();
-    const startDate = new Date();
+    let startDate, endDate;
 
     switch (periodType) {
       case 'daily':
-        startDate.setHours(0, 0, 0, 0);
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
         break;
-      case 'weekly':
-        startDate.setDate(now.getDate() - 7);
-        startDate.setHours(0, 0, 0, 0);
+      case 'weekly': {
+        const day = now.getDay(); // 0=Sun
+        const diffToMon = (day === 0 ? -6 : 1 - day);
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon, 0, 0, 0, 0);
+        endDate = new Date(startDate);
+        endDate.setDate(startDate.getDate() + 6);
+        endDate.setHours(23, 59, 59, 999);
         break;
+      }
       case 'monthly':
-        startDate.setMonth(now.getMonth() - 1);
-        startDate.setHours(0, 0, 0, 0);
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
         break;
       case 'yearly':
-        startDate.setFullYear(now.getFullYear() - 1);
-        startDate.setHours(0, 0, 0, 0);
+        startDate = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+        endDate = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
         break;
       default:
         return dataArray;
     }
 
     return dataArray.filter(item => {
-      const itemDate = new Date(item.createdAt || item.createdAt);
-      return itemDate >= startDate;
+      const itemDate = new Date(item.createdAt);
+      return itemDate >= startDate && itemDate <= endDate;
     });
   };
 

@@ -310,36 +310,28 @@ const CustomDrawer = ({ onClose }) => {
   const fetchAdminStats = async () => {
     try {
       setStatsLoading(true);
+      const token = localStorage.getItem('userToken');
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
 
-      // Fetch total reports
       let totalReports = 0;
       try {
-        const reportsResponse = await axios.get(`${API_BASE_URL}/reports/total-reports`);
+        const reportsResponse = await axios.get(`${API_BASE_URL}/reports/total-reports`, { headers });
         totalReports = reportsResponse.data.totalReports || 0;
-        console.log('Total reports:', totalReports);
       } catch (error) {
         console.error('Error fetching total reports:', error);
       }
 
-      // Fetch total users
       let totalUsers = 0;
       try {
-        const usersResponse = await axios.get(`${API_BASE_URL}/user/getAll`);
+        const usersResponse = await axios.get(`${API_BASE_URL}/user/getAll`, { headers });
         if (usersResponse.data.success) {
           totalUsers = usersResponse.data.users.length;
-          console.log('Total users:', totalUsers);
         }
       } catch (error) {
         console.error('Error fetching total users:', error);
       }
 
-      setStats({
-        reports: totalReports,
-        users: totalUsers,
-        hours: 0,
-        avgDb: 0
-      });
-
+      setStats({ reports: totalReports, users: totalUsers, hours: 0, avgDb: 0 });
     } catch (error) {
       console.error('Error fetching admin stats:', error);
     } finally {
@@ -351,34 +343,23 @@ const CustomDrawer = ({ onClose }) => {
   const fetchUserStats = async () => {
     try {
       setStatsLoading(true);
+      const token = localStorage.getItem('userToken');
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
       const userId = profileData?.id || profileData?._id || localStorage.getItem('userId');
 
-      if (!userId) {
-        console.log('No user ID found');
-        setStatsLoading(false);
-        return;
-      }
+      if (!userId) { setStatsLoading(false); return; }
 
-      console.log('Fetching user stats for ID:', userId);
-
-      // Fetch user's reports only
       let reportsCount = 0;
       try {
-        const reportsResponse = await axios.get(`${API_BASE_URL}/reports/get-user-report/${userId}`);
+        const reportsResponse = await axios.get(`${API_BASE_URL}/reports/get-user-report/${userId}`, { headers });
         if (reportsResponse.data.reports) {
           reportsCount = reportsResponse.data.count || reportsResponse.data.reports.length;
-          console.log('User reports count:', reportsCount);
         }
       } catch (error) {
         console.error('Error fetching user reports:', error);
       }
 
-      setStats({
-        reports: reportsCount,
-        users: 0,
-        hours: 0,
-        avgDb: 0
-      });
+      setStats({ reports: reportsCount, users: 0, hours: 0, avgDb: 0 });
 
     } catch (error) {
       console.error('Error fetching user stats:', error);

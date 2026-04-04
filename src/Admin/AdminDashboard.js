@@ -67,34 +67,46 @@ const AdminDashboard = () => {
   }, [navigate]);
 
   // ========== PROCESS TOP LOCATIONS ==========
-  const processTopLocations = useCallback((activities) => {
-    if (!activities || activities.length === 0) {
+  const processTopLocations = useCallback((items) => {
+    if (!items || items.length === 0) {
       setTopLocations([]);
       return;
     }
 
-    // Filter only report activities with location
-    const reportLocations = activities
-      .filter(activity => activity.type === 'report' && activity.location)
-      .map(activity => ({
-        location: typeof activity.location === 'object' 
-          ? activity.location.address || activity.location.formattedAddress || 'Unknown Location'
-          : activity.location,
-        count: 1
-      }));
-
-    // Count occurrences of each location
     const locationCounts = {};
-    reportLocations.forEach(item => {
-      const loc = item.location;
-      locationCounts[loc] = (locationCounts[loc] || 0) + 1;
+
+    items.forEach(item => {
+      // Handle both report objects and activity objects
+      let locStr = null;
+
+      // Report object from /reports/get-report
+      if (item.location) {
+        const loc = item.location;
+        if (typeof loc === 'string' && loc.trim()) {
+          locStr = loc.trim();
+        } else if (typeof loc === 'object') {
+          locStr =
+            (loc.address && typeof loc.address === 'object' && loc.address.city) ||
+            (loc.address && typeof loc.address === 'string' && loc.address) ||
+            loc.formattedAddress ||
+            loc.city ||
+            loc.name ||
+            null;
+        }
+      }
+
+      // Activity object fallback (city field)
+      if (!locStr && item.city) locStr = item.city;
+
+      if (locStr && locStr !== 'Unknown Location' && locStr !== 'Unknown location') {
+        locationCounts[locStr] = (locationCounts[locStr] || 0) + 1;
+      }
     });
 
-    // Convert to array and sort by count
     const sortedLocations = Object.entries(locationCounts)
       .map(([location, count]) => ({ location, count }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 5); // Get top 5
+      .slice(0, 5);
 
     setTopLocations(sortedLocations);
   }, []);
@@ -426,27 +438,41 @@ const AdminDashboard = () => {
 
       console.log(`📊 Fetching dashboard data for period: ${selectedPeriod}`);
 
-      const response = await fetch(`${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`);
+      const token = localStorage.getItem('userToken');
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch dashboard data: ${response.status}`);
+      // Fetch analytics dashboard + all reports in parallel for accurate data
+      const [analyticsRes, reportsRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/analytics/dashboard?period=${selectedPeriod}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch(`${API_BASE_URL}/reports/get-report`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+      ]);
+
+      if (!analyticsRes.ok) {
+        throw new Error(`Failed to fetch dashboard data: ${analyticsRes.status}`);
       }
 
-      const data = await response.json();
+      const data = await analyticsRes.json();
 
       if (data.success) {
         console.log('✅ Dashboard data received:', data);
         setDashboardData(data);
 
-        // Set recent activity
         if (data.recentActivity) {
           setRecentActivity(data.recentActivity);
-          // Process top locations from recent activity
-          processTopLocations(data.recentActivity);
+          generateNotifications(data.recentActivity);
         }
 
-        // Generate notifications from recent activity
-        generateNotifications(data.recentActivity);
+        // Use all reports for accurate top locations
+        if (reportsRes.ok) {
+          const allReports = await reportsRes.json();
+          processTopLocations(allReports);
+        } else {
+          // fallback to recent activity
+          processTopLocations(data.recentActivity || []);
+        }
 
         // Fetch AI summary (optional)
         try {

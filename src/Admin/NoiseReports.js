@@ -5,9 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../utils/api';
 
 const NoiseReports = ({ navigation }) => {
-  const navigate = useNavigate(); // ✅ ADD THIS
+  const navigate = useNavigate();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [reports, setReports] = useState([]);
+  const [fetchError, setFetchError] = useState(null);
   const [filteredReports, setFilteredReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -216,7 +217,7 @@ useEffect(() => {
       
     } catch (error) {
       console.error('Error fetching reports:', error);
-      alert('Could not connect to server');
+      setFetchError(error.message);
     } finally {
       setLoading(false);
     }

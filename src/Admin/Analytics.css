@@ -1030,3 +1030,8 @@
 .activity-chip.noise-yellow { background: rgba(255,193,7,0.15); color: #E65100; }
 .activity-chip.noise-green { background: rgba(76,175,80,0.12); color: #2E7D32; }
 .activity-location { font-size: 11px; color: #7B5E3A; margin-top: 2px; }
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
