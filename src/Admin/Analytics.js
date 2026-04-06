@@ -3,6 +3,7 @@ import './Analytics.css';
 import CustomDrawer from './CustomDrawer';
 import { useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../utils/api';
+import { downloadAnalyticsPDF, emailAnalyticsReport, captureCharts } from './analyticsReport';
 
 // Import Chart.js properly
 import { Chart, registerables } from 'chart.js';
@@ -39,6 +40,11 @@ const Analytics = () => {
   const [decibelChart, setDecibelChart] = useState(null);
   const [distanceChart, setDistanceChart] = useState(null);
   const [aiSummary, setAiSummary] = useState(null);
+  const [topLocations, setTopLocations] = useState([]);
+  const [emailModalVisible, setEmailModalVisible] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [emailStatus, setEmailStatus] = useState(null); // { type: 'success'|'error', msg }
 
   // API endpoint
   useEffect(() => {
@@ -203,22 +209,24 @@ const Analytics = () => {
 
       setDashboardData(data);
 
-      // Also fetch AI summary — match same date range as dashboard
+      // Also fetch AI summary + top locations in parallel — match same date range
       try {
         let aiUrl = `${API_BASE_URL}/analytics/ai-summary?period=${selectedPeriod}`;
+        let locUrl = `${API_BASE_URL}/analytics/top-locations?period=${selectedPeriod}&limit=5`;
         if (selectedPeriod === 'monthly' && selectedMonth) {
           const sd = new Date(selectedMonth.year, selectedMonth.month, 1, 0, 0, 0, 0);
           const ed = new Date(selectedMonth.year, selectedMonth.month + 1, 0, 23, 59, 59, 999);
-          aiUrl = `${API_BASE_URL}/analytics/ai-summary?period=custom&startDate=${sd.toISOString()}&endDate=${ed.toISOString()}`;
+          const range = `period=custom&startDate=${sd.toISOString()}&endDate=${ed.toISOString()}`;
+          aiUrl  = `${API_BASE_URL}/analytics/ai-summary?${range}`;
+          locUrl = `${API_BASE_URL}/analytics/top-locations?${range}&limit=5`;
         }
-        const aiRes = await fetch(aiUrl, {
-          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-        });
-        if (aiRes.ok) {
-          const aiData = await aiRes.json();
-          if (aiData.success) setAiSummary(aiData);
-        }
-      } catch (e) { /* AI summary is optional */ }
+        const [aiRes, locRes] = await Promise.all([
+          fetch(aiUrl,  { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } }),
+          fetch(locUrl, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } }),
+        ]);
+        if (aiRes.ok)  { const aiData  = await aiRes.json();  if (aiData.success)  setAiSummary(aiData); }
+        if (locRes.ok) { const locData = await locRes.json(); if (locData.success) setTopLocations(locData.topLocations || []); }
+      } catch (e) { /* optional */ }
 
     } catch (error) {
       console.error('❌ Error fetching dashboard data:', error);
@@ -735,6 +743,57 @@ const Analytics = () => {
   const openDrawer = () => setDrawerVisible(true);
   const closeDrawer = () => setDrawerVisible(false);
 
+  const handleDownloadPDF = () => {
+    if (!dashboardData) return;
+    setPdfLoading(true);
+    setTimeout(() => {
+      try {
+        const chartImages = captureCharts({
+          userChart:          userChartRef,
+          userTypeChart:      userTypeChartRef,
+          noiseLevelChart:    noiseLevelChartRef,
+          reportStatusChart:  reportStatusChartRef,
+          noiseCategoryChart: noiseCategoryChartRef,
+          reportTrendChart:   reportTrendChartRef,
+          decibelChart:       decibelChartRef,
+          distanceChart:      distanceChartRef,
+        });
+        downloadAnalyticsPDF(dashboardData, aiSummary, getPeriodTitle(), chartImages, topLocations)
+          .finally(() => setPdfLoading(false));
+      } catch (e) {
+        console.error('PDF generation error:', e);
+        setPdfLoading(false);
+      }
+    }, 50);
+  };
+
+  const handleSendEmail = async () => {
+    if (!dashboardData || !emailInput.trim()) return;
+    setPdfLoading(true);
+    try {
+      const chartImages = captureCharts({
+        userChart:          userChartRef,
+        userTypeChart:      userTypeChartRef,
+        noiseLevelChart:    noiseLevelChartRef,
+        reportStatusChart:  reportStatusChartRef,
+        noiseCategoryChart: noiseCategoryChartRef,
+        reportTrendChart:   reportTrendChartRef,
+        decibelChart:       decibelChartRef,
+        distanceChart:      distanceChartRef,
+      });
+      await emailAnalyticsReport(dashboardData, aiSummary, getPeriodTitle(), emailInput.trim(), chartImages, topLocations);
+      setEmailStatus({ type: 'success', msg: `Report sent to ${emailInput.trim()}` });
+    } catch (e) {
+      console.error('Email error:', e);
+      setEmailStatus({ type: 'error', msg: e.message || 'Failed to send email.' });
+    } finally {
+      setPdfLoading(false);
+      setEmailModalVisible(false);
+      setEmailInput('');
+      setTimeout(() => setEmailStatus(null), 5000);
+    }
+  };
+
   const refreshAnalytics = () => {
     fetchDashboardData(true);
   };
@@ -923,6 +982,22 @@ const Analytics = () => {
                 <button onClick={refreshAnalytics} className="header-button" disabled={refreshing}>
                   <span className="material-icons" style={{ animation: refreshing ? 'spin 1s linear infinite' : 'none' }}>refresh</span>
                 </button>
+                <button
+                  onClick={handleDownloadPDF}
+                  className="header-button"
+                  disabled={!dashboardData || pdfLoading}
+                  title="Download PDF Report"
+                >
+                  <span className="material-icons">{pdfLoading ? 'hourglass_empty' : 'picture_as_pdf'}</span>
+                </button>
+                <button
+                  onClick={() => setEmailModalVisible(true)}
+                  className="header-button"
+                  disabled={!dashboardData || pdfLoading}
+                  title="Send Report via Email"
+                >
+                  <span className="material-icons">email</span>
+                </button>
               </div>
             </div>
             <div className="header-title">
@@ -1001,6 +1076,48 @@ const Analytics = () => {
         <span className="period-title-label">Current View:</span>
         <span className="period-title-value">{getPeriodTitle()}</span>
       </div>
+
+      {/* Export Actions */}
+      {dashboardData && (
+        <div style={{
+          display: 'flex', gap: '10px', padding: '0 20px 14px',
+          justifyContent: 'flex-end', flexWrap: 'wrap'
+        }}>
+          <button
+            onClick={handleDownloadPDF}
+            disabled={pdfLoading}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '7px',
+              padding: '9px 18px', borderRadius: '8px', border: 'none',
+              background: 'linear-gradient(135deg, #8B4513, #5D4A36)',
+              color: '#FDF5E6', fontWeight: 600, fontSize: '13px',
+              cursor: pdfLoading ? 'not-allowed' : 'pointer',
+              boxShadow: '0 2px 8px rgba(139,69,19,0.25)'
+            }}
+          >
+            <span className="material-icons" style={{ fontSize: '18px' }}>
+              {pdfLoading ? 'hourglass_empty' : 'picture_as_pdf'}
+            </span>
+            Download PDF
+          </button>
+          <button
+            onClick={() => setEmailModalVisible(true)}
+            disabled={pdfLoading}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '7px',
+              padding: '9px 18px', borderRadius: '8px',
+              border: '1.5px solid #8B4513',
+              background: '#FDF5E6', color: '#8B4513',
+              fontWeight: 600, fontSize: '13px',
+              cursor: pdfLoading ? 'not-allowed' : 'pointer',
+              boxShadow: '0 2px 8px rgba(139,69,19,0.1)'
+            }}
+          >
+            <span className="material-icons" style={{ fontSize: '18px' }}>email</span>
+            Send via Email
+          </button>
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="analytics-content">
@@ -1164,6 +1281,94 @@ const Analytics = () => {
           </>
         )}
       </div>
+
+      {/* Email Status Toast */}
+      {emailStatus && (
+        <div style={{
+          position: 'fixed', bottom: '24px', right: '24px', zIndex: 2000,
+          padding: '14px 20px', borderRadius: '10px',
+          background: emailStatus.type === 'success' ? '#e8f5e9' : '#ffebee',
+          border: `1.5px solid ${emailStatus.type === 'success' ? '#4CAF50' : '#F44336'}`,
+          color: emailStatus.type === 'success' ? '#2e7d32' : '#c62828',
+          fontWeight: 600, fontSize: '13px',
+          display: 'flex', alignItems: 'center', gap: '8px',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.15)'
+        }}>
+          <span className="material-icons" style={{ fontSize: '18px' }}>
+            {emailStatus.type === 'success' ? 'check_circle' : 'error'}
+          </span>
+          {emailStatus.msg}
+        </div>
+      )}
+
+      {/* Email Modal */}
+      {emailModalVisible && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, backgroundColor: 'rgba(62,44,35,0.6)',
+            zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center'
+          }}
+          onClick={() => setEmailModalVisible(false)}
+        >
+          <div
+            style={{
+              background: '#FDF5E6', borderRadius: '16px', padding: '28px',
+              width: '340px', boxShadow: '0 8px 32px rgba(62,44,35,0.3)'
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
+              <span className="material-icons" style={{ color: '#8B4513', fontSize: '28px' }}>email</span>
+              <h3 style={{ margin: 0, color: '#3E2C23', fontSize: '16px' }}>Send Analytics Report</h3>
+            </div>
+            <p style={{ color: '#5D4A36', fontSize: '13px', marginBottom: '16px', lineHeight: 1.5 }}>
+              Enter a recipient email address. The PDF report will be generated and sent directly as an attachment.
+            </p>
+            <label style={{ display: 'block', color: '#8B4513', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+              Recipient Email
+            </label>
+            <input
+              type="email"
+              value={emailInput}
+              onChange={e => setEmailInput(e.target.value)}
+              placeholder="recipient@example.com"
+              style={{
+                width: '100%', padding: '10px 12px', borderRadius: '8px',
+                border: '1.5px solid #DAA520', fontSize: '13px',
+                background: '#fff', color: '#3E2C23', boxSizing: 'border-box',
+                outline: 'none', marginBottom: '18px'
+              }}
+            />
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => { setEmailModalVisible(false); setEmailInput(''); }}
+                style={{
+                  padding: '9px 18px', borderRadius: '8px', border: '1.5px solid #DAA520',
+                  background: 'transparent', color: '#8B4513', fontWeight: 600,
+                  fontSize: '13px', cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSendEmail}
+                disabled={pdfLoading || !emailInput.trim()}
+                style={{
+                  padding: '9px 18px', borderRadius: '8px', border: 'none',
+                  background: 'linear-gradient(135deg, #8B4513, #5D4A36)',
+                  color: '#FDF5E6', fontWeight: 600, fontSize: '13px',
+                  cursor: (pdfLoading || !emailInput.trim()) ? 'not-allowed' : 'pointer',
+                  opacity: !emailInput.trim() ? 0.6 : 1,
+                  display: 'flex', alignItems: 'center', gap: '6px'
+                }}
+              >
+                <span className="material-icons" style={{ fontSize: '16px' }}>send</span>
+                {pdfLoading ? 'Preparing...' : 'Send'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Custom Drawer */}
       {drawerVisible && (

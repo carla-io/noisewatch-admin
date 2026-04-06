@@ -66,49 +66,18 @@ const AdminDashboard = () => {
     }
   }, [navigate]);
 
-  // ========== PROCESS TOP LOCATIONS ==========
-  const processTopLocations = useCallback((items) => {
-    if (!items || items.length === 0) {
-      setTopLocations([]);
-      return;
-    }
-
-    const locationCounts = {};
-
-    items.forEach(item => {
-      // Handle both report objects and activity objects
-      let locStr = null;
-
-      // Report object from /reports/get-report
-      if (item.location) {
-        const loc = item.location;
-        if (typeof loc === 'string' && loc.trim()) {
-          locStr = loc.trim();
-        } else if (typeof loc === 'object') {
-          locStr =
-            (loc.address && typeof loc.address === 'object' && loc.address.city) ||
-            (loc.address && typeof loc.address === 'string' && loc.address) ||
-            loc.formattedAddress ||
-            loc.city ||
-            loc.name ||
-            null;
-        }
+  // ========== FETCH TOP LOCATIONS (street-level from backend) ==========
+  const fetchTopLocations = useCallback(async (period) => {
+    try {
+      const token = localStorage.getItem('userToken');
+      const res = await fetch(`${API_BASE_URL}/analytics/top-locations?period=${period}&limit=5`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) setTopLocations(data.topLocations || []);
       }
-
-      // Activity object fallback (city field)
-      if (!locStr && item.city) locStr = item.city;
-
-      if (locStr && locStr !== 'Unknown Location' && locStr !== 'Unknown location') {
-        locationCounts[locStr] = (locationCounts[locStr] || 0) + 1;
-      }
-    });
-
-    const sortedLocations = Object.entries(locationCounts)
-      .map(([location, count]) => ({ location, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-
-    setTopLocations(sortedLocations);
+    } catch (e) { /* non-critical */ }
   }, []);
 
   // ========== DESTROY ALL CHARTS ==========
@@ -342,15 +311,10 @@ const AdminDashboard = () => {
 
       const token = localStorage.getItem('userToken');
 
-      // Fetch analytics dashboard + all reports in parallel for accurate data
-      const [analyticsRes, reportsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/analytics/dashboard?period=${activePeriod}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        fetch(`${API_BASE_URL}/reports/get-report`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      ]);
+      // Fetch analytics dashboard
+      const analyticsRes = await fetch(`${API_BASE_URL}/analytics/dashboard?period=${activePeriod}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
 
       if (!analyticsRes.ok) {
         throw new Error(`Failed to fetch dashboard data: ${analyticsRes.status}`);
@@ -359,7 +323,6 @@ const AdminDashboard = () => {
       const data = await analyticsRes.json();
 
       if (data.success) {
-        console.log('✅ Dashboard data received:', data);
         setDashboardData(data);
 
         if (data.recentActivity) {
@@ -367,14 +330,8 @@ const AdminDashboard = () => {
           generateNotifications(data.recentActivity);
         }
 
-        // Use all reports for accurate top locations
-        if (reportsRes.ok) {
-          const allReports = await reportsRes.json();
-          processTopLocations(allReports);
-        } else {
-          // fallback to recent activity
-          processTopLocations(data.recentActivity || []);
-        }
+        // Fetch street-level top locations from dedicated endpoint
+        fetchTopLocations(activePeriod);
 
         // Fetch AI summary (optional)
         try {
@@ -395,7 +352,7 @@ const AdminDashboard = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [apiConnected, selectedPeriod, processTopLocations, generateNotifications]);
+  }, [apiConnected, selectedPeriod, fetchTopLocations, generateNotifications]);
 
   // ========== TEST API CONNECTION ==========
   useEffect(() => {
