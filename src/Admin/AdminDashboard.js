@@ -31,18 +31,15 @@ const AdminDashboard = () => {
   // State for top locations
   const [topLocations, setTopLocations] = useState([]);
 
-  // Analytics chart refs
+  // Analytics chart refs (canvas elements)
   const userChartRef = useRef(null);
   const userTypeChartRef = useRef(null);
   const reportTrendChartRef = useRef(null);
 
-  // Analytics chart instances
-  // eslint-disable-next-line no-unused-vars
-  const [userChart, setUserChart] = useState(null);
-  // eslint-disable-next-line no-unused-vars
-  const [userTypeChart, setUserTypeChart] = useState(null);
-  // eslint-disable-next-line no-unused-vars
-  const [reportTrendChart, setReportTrendChart] = useState(null);
+  // Analytics chart instance refs
+  const userChartInstance = useRef(null);
+  const userTypeChartInstance = useRef(null);
+  const reportTrendChartInstance = useRef(null);
 
   // API URL
   // Period options
