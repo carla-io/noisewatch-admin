@@ -158,8 +158,8 @@ const UserManagement = ({ setShowUserModal }) => {
 
   // Get sort icon
   const getSortIcon = (key) => {
-    if (sortConfig.key !== key) return '↕️';
-    return sortConfig.direction === 'asc' ? '↑' : '↓';
+    if (sortConfig.key !== key) return 'unfold_more';
+    return sortConfig.direction === 'asc' ? 'arrow_upward' : 'arrow_downward';
   };
 
   // Get sort label
@@ -256,22 +256,6 @@ const UserManagement = ({ setShowUserModal }) => {
     setShowConfirmModal(false);
     setSelectedUser(null);
     setActionType('');
-  };
-
-  // Simple test connection function
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const testBackendConnection = async () => {
-    console.log('🧪 Testing backend connection...');
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/`);
-      console.log('Root endpoint:', response.status, response.statusText);
-
-      const userResponse = await fetch(`${API_BASE_URL}/user/getAll`);
-      console.log('Users endpoint:', userResponse.status, userResponse.statusText);
-    } catch (error) {
-      console.error('Connection test failed:', error);
-    }
   };
 
   // Fetch users on component mount
@@ -373,7 +357,9 @@ const UserManagement = ({ setShowUserModal }) => {
     >
       <span className="sort-label">{label}</span>
       <span className="sort-icon">
-        {sortConfig.key === value ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕️'}
+        <span className="material-icons" style={{ fontSize: 16 }}>
+          {sortConfig.key === value ? (sortConfig.direction === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more'}
+        </span>
       </span>
     </button>
   );
@@ -622,7 +608,10 @@ const SortDropdown = () => (
           <div className="user-name">{user.name}</div>
           <div className="user-email">{user.email}</div>
           <div className="user-verified">
-            {user.isVerified ? '✅ Verified' : '⭕ Not Verified'}
+            {user.isVerified
+              ? <><span className="material-icons" style={{ fontSize: 14, color: '#4CAF50', verticalAlign: 'middle' }}>verified</span> Verified</>
+              : <><span className="material-icons" style={{ fontSize: 14, color: '#9E9E9E', verticalAlign: 'middle' }}>cancel</span> Not Verified</>
+            }
           </div>
         </div>
       </div>
@@ -691,9 +680,6 @@ const SortDropdown = () => (
       <div className="empty-state-actions">
         <button className="btn-primary" onClick={refreshUsers}>
           Refresh Users
-        </button>
-        <button className="btn-text" onClick={testBackendConnection}>
-          Test Connection
         </button>
       </div>
     </div>
@@ -771,9 +757,6 @@ const SortDropdown = () => (
       <div className="loading-container">
         <div className="loading-spinner large"></div>
         <div className="loading-text">Loading users...</div>
-        <button className="btn-text" onClick={testBackendConnection} style={{ marginTop: '20px' }}>
-          Test Backend Connection
-        </button>
       </div>
     );
   }
@@ -887,25 +870,25 @@ const SortDropdown = () => (
                   <div className="header-name">
                     User 
                     <button className="header-sort-btn" onClick={() => handleSort('name')}>
-                      {getSortIcon('name')}
+                      <span className="material-icons" style={{ fontSize: 16 }}>{getSortIcon('name')}</span>
                     </button>
                   </div>
                   <div className="header-type">
                     Type
                     <button className="header-sort-btn" onClick={() => handleSort('userType')}>
-                      {getSortIcon('userType')}
+                      <span className="material-icons" style={{ fontSize: 16 }}>{getSortIcon('userType')}</span>
                     </button>
                   </div>
                   <div className="header-status">
                     Status
                     <button className="header-sort-btn" onClick={() => handleSort('status')}>
-                      {getSortIcon('status')}
+                      <span className="material-icons" style={{ fontSize: 16 }}>{getSortIcon('status')}</span>
                     </button>
                   </div>
                   <div className="header-date">
                     Joined
                     <button className="header-sort-btn" onClick={() => handleSort('createdAt')}>
-                      {getSortIcon('createdAt')}
+                      <span className="material-icons" style={{ fontSize: 16 }}>{getSortIcon('createdAt')}</span>
                     </button>
                   </div>
                   <div className="header-actions">Actions</div>

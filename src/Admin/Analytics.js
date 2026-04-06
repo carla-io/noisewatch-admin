@@ -203,9 +203,17 @@ const Analytics = () => {
 
       setDashboardData(data);
 
-      // Also fetch AI summary
+      // Also fetch AI summary — match same date range as dashboard
       try {
-        const aiRes = await fetch(`${API_BASE_URL}/analytics/ai-summary?period=${selectedPeriod}`);
+        let aiUrl = `${API_BASE_URL}/analytics/ai-summary?period=${selectedPeriod}`;
+        if (selectedPeriod === 'monthly' && selectedMonth) {
+          const sd = new Date(selectedMonth.year, selectedMonth.month, 1, 0, 0, 0, 0);
+          const ed = new Date(selectedMonth.year, selectedMonth.month + 1, 0, 23, 59, 59, 999);
+          aiUrl = `${API_BASE_URL}/analytics/ai-summary?period=custom&startDate=${sd.toISOString()}&endDate=${ed.toISOString()}`;
+        }
+        const aiRes = await fetch(aiUrl, {
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+        });
         if (aiRes.ok) {
           const aiData = await aiRes.json();
           if (aiData.success) setAiSummary(aiData);
@@ -231,7 +239,7 @@ const Analytics = () => {
       }, 100);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, dashboardData, selectedPeriod, selectedMonth]);
+  }, [loading, dashboardData, aiSummary, selectedPeriod, selectedMonth]);
 
   const destroyAllCharts = () => {
     if (userChart) userChart.destroy();
@@ -653,33 +661,51 @@ const Analytics = () => {
       setReportTrendChart(chart);
     }
 
-    // 7. AI Top Detections Chart (Bar)
-    if (decibelChartRef.current && aiSummary?.topDetections?.length > 0) {
+    // 7. AI Top Detections Chart (horizontal bar)
+    if (decibelChartRef.current) {
       const ctx = decibelChartRef.current.getContext('2d');
       if (decibelChart) decibelChart.destroy();
+      const hasData = aiSummary?.topDetections?.length > 0;
       const chart = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: aiSummary.topDetections.map(d => d.detection),
-          datasets: [{ label: 'Reports', data: aiSummary.topDetections.map(d => d.count), backgroundColor: 'rgba(33,150,243,0.7)', borderColor: '#1565C0', borderWidth: 1 }]
+          labels: hasData ? aiSummary.topDetections.map(d => d.detection) : [],
+          datasets: [{ label: 'Reports', data: hasData ? aiSummary.topDetections.map(d => d.count) : [], backgroundColor: 'rgba(33,150,243,0.7)', borderColor: '#1565C0', borderWidth: 1 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: 'Top AI Detections', color: '#8B4513', font: { size: 14, weight: 'bold' } } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } } }
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, title: { display: true, text: 'Top AI Detections', color: '#8B4513', font: { size: 14, weight: 'bold' } } },
+          scales: { x: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }, y: { ticks: { font: { size: 12 } } } }
+        }
       });
       setDecibelChart(chart);
     }
 
-    // 8. Distance Distribution Chart (Doughnut)
-    if (distanceChartRef.current && aiSummary?.distanceDistribution?.length > 0) {
+    // 8. Distance Distribution Chart (horizontal bar)
+    if (distanceChartRef.current) {
       const ctx = distanceChartRef.current.getContext('2d');
       if (distanceChart) distanceChart.destroy();
+      const hasData = aiSummary?.distanceDistribution?.length > 0;
       const distColors = { 'Very Close': '#F44336', 'Close': '#FF9800', 'Moderate': '#FFC107', 'Far': '#4CAF50', 'Very Far': '#2196F3', 'Unknown': '#9E9E9E' };
       const chart = new Chart(ctx, {
-        type: 'doughnut',
+        type: 'bar',
         data: {
-          labels: aiSummary.distanceDistribution.map(d => d.category),
-          datasets: [{ data: aiSummary.distanceDistribution.map(d => d.count), backgroundColor: aiSummary.distanceDistribution.map(d => distColors[d.category] || '#8B4513'), borderWidth: 1 }]
+          labels: hasData ? aiSummary.distanceDistribution.map(d => d.category) : [],
+          datasets: [{ label: 'Reports', data: hasData ? aiSummary.distanceDistribution.map(d => d.count) : [], backgroundColor: hasData ? aiSummary.distanceDistribution.map(d => distColors[d.category] || '#8B4513') : [], borderWidth: 1 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '55%', plugins: { legend: { position: 'top', labels: { color: '#333', font: { size: 11 } } }, title: { display: true, text: 'Distance Distribution (AI)', color: '#8B4513', font: { size: 14, weight: 'bold' } }, tooltip: { callbacks: { label: (ctx) => { const total = ctx.dataset.data.reduce((a, b) => a + b, 0); return `${ctx.label}: ${ctx.raw} (${Math.round((ctx.raw / total) * 100)}%)`; } } } } }
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            title: { display: true, text: 'Distance Distribution (AI)', color: '#8B4513', font: { size: 14, weight: 'bold' } },
+            tooltip: { callbacks: { label: (c) => { const total = c.dataset.data.reduce((a, b) => a + b, 0); return `${c.label}: ${c.raw} (${Math.round((c.raw / total) * 100)}%)`; } } }
+          },
+          scales: { x: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }, y: { ticks: { font: { size: 12 } } } }
+        }
       });
       setDistanceChart(chart);
     }
@@ -1023,104 +1049,100 @@ const Analytics = () => {
             {/* Charts Section - All charts are always visible */}
             <div className="charts-section">
               <div className="charts-grid">
-                {/* User Growth/Activity Chart - Always visible */}
+                {/* User Activity — full width, tall */}
                 <div className="chart-card full-width">
                   <div className="chart-header">
-                    <div className="chart-title">User & Report Activity</div>
+                    <div className="chart-title">User &amp; Report Activity</div>
                   </div>
-                  <div className="chart-container" style={{ height: '300px' }}>
+                  <div className="chart-container" style={{ height: '360px' }}>
                     <canvas ref={userChartRef} />
                   </div>
                 </div>
 
-                {/* Two column layout for pie charts */}
-                <div className="charts-row">
-                  {/* User Distribution - Always visible */}
-                  <div className="chart-card half-width">
-                    <div className="chart-header">
-                      <div className="chart-title">User Distribution</div>
-                    </div>
-                    <div className="chart-container" style={{ height: '250px' }}>
-                      <canvas ref={userTypeChartRef} />
-                    </div>
+                {/* User Distribution — half width */}
+                <div className="chart-card half-width">
+                  <div className="chart-header">
+                    <div className="chart-title">User Distribution</div>
                   </div>
-
-                  {/* Report Status Distribution - Always visible */}
-                  <div className="chart-card half-width">
-                    <div className="chart-header">
-                      <div className="chart-title">Report Status Distribution</div>
-                    </div>
-                    <div className="chart-container" style={{ height: '250px' }}>
-                      <canvas ref={reportStatusChartRef} />
-                    </div>
-                    <div className="chart-stats">
-                      {renderReportStatusStats()}
-                    </div>
+                  <div className="chart-container" style={{ height: '260px' }}>
+                    <canvas ref={userTypeChartRef} />
                   </div>
                 </div>
 
-                {/* Another two column layout */}
-                <div className="charts-row">
-                  {/* Noise Level Distribution - Always visible */}
-                  <div className="chart-card half-width">
-                    <div className="chart-header">
-                      <div className="chart-title">Noise Level Distribution</div>
-                    </div>
-                    <div className="chart-container" style={{ height: '250px' }}>
-                      <canvas ref={noiseLevelChartRef} />
-                    </div>
-                    <div className="chart-stats">
-                      {renderNoiseLevelStats()}
-                    </div>
+                {/* Report Status — half width */}
+                <div className="chart-card half-width">
+                  <div className="chart-header">
+                    <div className="chart-title">Report Status Distribution</div>
                   </div>
-
-                  {/* Noise Categories - Always visible */}
-                  <div className="chart-card half-width">
-                    <div className="chart-header">
-                      <div className="chart-title">Noise Categories</div>
-                    </div>
-                    <div className="chart-container" style={{ height: '250px' }}>
-                      <canvas ref={noiseCategoryChartRef} />
-                    </div>
-                    <div className="chart-stats">
-                      {renderNoiseCategoryStats()}
-                    </div>
+                  <div className="chart-container" style={{ height: '260px' }}>
+                    <canvas ref={reportStatusChartRef} />
                   </div>
+                  <div className="chart-stats">{renderReportStatusStats()}</div>
                 </div>
 
-                {/* Report Trend Chart - Always visible */}
+                {/* Report Trend — full width, tall */}
                 <div className="chart-card full-width">
                   <div className="chart-header">
                     <div className="chart-title">Report Trend</div>
                   </div>
-                  <div className="chart-container" style={{ height: '250px' }}>
+                  <div className="chart-container" style={{ height: '360px' }}>
                     <canvas ref={reportTrendChartRef} />
                   </div>
                 </div>
 
-                {/* AI Top Detections */}
-                {aiSummary?.topDetections?.length > 0 && (
-                  <div className="chart-card half-width">
-                    <div className="chart-header">
-                      <div className="chart-title">🤖 Top AI Detections</div>
-                    </div>
-                    <div className="chart-container" style={{ height: '250px' }}>
-                      <canvas ref={decibelChartRef} />
-                    </div>
+                {/* Noise Level — half width */}
+                <div className="chart-card half-width">
+                  <div className="chart-header">
+                    <div className="chart-title">Noise Level Distribution</div>
                   </div>
-                )}
+                  <div className="chart-container" style={{ height: '260px' }}>
+                    <canvas ref={noiseLevelChartRef} />
+                  </div>
+                  <div className="chart-stats">{renderNoiseLevelStats()}</div>
+                </div>
 
-                {/* Distance Distribution */}
-                {aiSummary?.distanceDistribution?.length > 0 && (
-                  <div className="chart-card half-width">
-                    <div className="chart-header">
-                      <div className="chart-title">📍 Distance Distribution</div>
-                    </div>
-                    <div className="chart-container" style={{ height: '250px' }}>
-                      <canvas ref={distanceChartRef} />
-                    </div>
+                {/* Noise Categories — half width */}
+                <div className="chart-card half-width">
+                  <div className="chart-header">
+                    <div className="chart-title">Noise Categories</div>
                   </div>
-                )}
+                  <div className="chart-container" style={{ height: '260px' }}>
+                    <canvas ref={noiseCategoryChartRef} />
+                  </div>
+                  <div className="chart-stats">{renderNoiseCategoryStats()}</div>
+                </div>
+
+                {/* AI Top Detections — half width */}
+                <div className="chart-card half-width">
+                  <div className="chart-header">
+                    <div className="chart-title">🤖 Top AI Detections</div>
+                  </div>
+                  <div className="chart-container" style={{ height: '260px', position: 'relative' }}>
+                    <canvas ref={decibelChartRef} />
+                    {!aiSummary?.topDetections?.length && (
+                      <div className="no-activity" style={{ position: 'absolute', inset: 0 }}>
+                        <span className="material-icons">psychology</span>
+                        <div>No AI detection data for this period</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Distance Distribution — half width */}
+                <div className="chart-card half-width">
+                  <div className="chart-header">
+                    <div className="chart-title">📍 Distance Distribution</div>
+                  </div>
+                  <div className="chart-container" style={{ height: '260px', position: 'relative' }}>
+                    <canvas ref={distanceChartRef} />
+                    {!aiSummary?.distanceDistribution?.length && (
+                      <div className="no-activity" style={{ position: 'absolute', inset: 0 }}>
+                        <span className="material-icons">place</span>
+                        <div>No distance data for this period</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
