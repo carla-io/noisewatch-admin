@@ -184,7 +184,7 @@ const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
   );
 };
 
-const CustomDrawer = ({ onClose }) => {
+const CustomDrawer = ({ onClose, isOpen = true }) => {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [statsLoading, setStatsLoading] = useState(false);
@@ -210,12 +210,13 @@ const CustomDrawer = ({ onClose }) => {
 
   // Admin menu items for noise monitoring - USING REAL ROUTES
   const adminMenuItems = [
-    { id: '1', title: 'Dashboard', icon: 'menu_book', route: '/dashboard' },
-    { id: '2', title: 'Noise Reports', icon: 'description', route: '/admin/reports' },
-    { id: '3', title: 'Graphs & Analytics', icon: 'bar_chart', route: '/admin/analytics' },
-    { id: '4', title: 'Users & Contributors', icon: 'people', route: '/admin/users' },
-    { id: '5', title: 'Export Reports', icon: 'download', route: '/admin/export' },
-    { id: '6', title: 'Notifications & Alerts', icon: 'warning', route: '/admin/notification' },
+    { id: '1', title: 'Dashboard',             icon: 'menu_book',   route: '/dashboard'         },
+    { id: '2', title: 'Noise Reports',         icon: 'description', route: '/admin/reports'     },
+    { id: '3', title: 'Graphs & Analytics',    icon: 'bar_chart',   route: '/admin/analytics'   },
+    { id: '4', title: 'Users & Contributors',  icon: 'people',      route: '/admin/users'       },
+    { id: '5', title: 'Export Reports',        icon: 'download',    route: '/admin/export'      },
+    { id: '6', title: 'Notifications & Alerts',icon: 'warning',     route: '/admin/notification'},
+    { id: '7', title: 'Forum Moderation',      icon: 'forum',       route: '/admin/forum'       },
   ];
 
   const bottomItems = [
@@ -519,7 +520,7 @@ const CustomDrawer = ({ onClose }) => {
 
   return (
     <>
-      <div className="drawer-container">
+      <div className={`drawer-container${isOpen ? ' drawer-open' : ' drawer-closed'}`}>
         <div className="drawer-content">
           {/* Header Section */}
           <div

@@ -1710,3 +1710,14 @@
     animation: none;
   }
 }
+
+/* ── Drawer open/close toggle support ───────────────────────────────────────── */
+.drawer-container.drawer-closed {
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+}
+
+.drawer-container.drawer-open {
+  transform: translateX(0);
+  transition: transform 0.3s ease;
+}

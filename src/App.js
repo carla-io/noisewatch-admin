@@ -10,6 +10,7 @@ import Analytics from './Admin/Analytics';
 import Profile from './Admin/Profile';
 import Notification from './Admin/Notification';
 import Export from './Admin/Export';
+import ForumModeration from './Admin/ForumModeration';
 import ProtectedRoute from './ProtectedRoute';
 import './App.css';
 
@@ -101,6 +102,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <Export />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/forum"
+            element={
+              <ProtectedRoute>
+                <ForumModeration />
               </ProtectedRoute>
             }
           />
