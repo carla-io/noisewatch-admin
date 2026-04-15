@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NOISEWATCH – Use Case Diagram</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #F5F0E8; }
+header {
+  background: linear-gradient(135deg, #3E2C23, #8B4513);
+  color: white; padding: 18px 32px;
+}
+header h1 { font-size: 20px; font-weight: 800; }
+header p  { font-size: 12px; color: rgba(255,255,255,0.65); margin-top: 3px; }
+#wrap {
+  overflow-x: auto;
+  padding: 32px;
+}
+svg { display: block; margin: 0 auto; background: white; border-radius: 16px;
+      box-shadow: 0 6px 32px rgba(62,44,35,0.13); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔊 NOISEWATCH — Use Case Diagram</h1>
+  <p>Actors: User · Admin · Raspberry Pi Prototype · System / AI</p>
+</header>
+<div id="wrap">
+<svg width="1600" height="1020" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="arr-open" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <path d="M0,0 L9,3 L0,6" stroke="#555" stroke-width="1.4" fill="none"/>
+  </marker>
+</defs>
+
+<!-- ══════════════════════════════════════════
+     SYSTEM BOUNDARY
+══════════════════════════════════════════ -->
+<rect x="300" y="40" width="1000" height="940" rx="18"
+      fill="#FFFDF8" stroke="#DAA520" stroke-width="2.5" stroke-dasharray="10,4"/>
+<text x="318" y="68" font-family="Segoe UI,sans-serif" font-size="14"
+      font-weight="800" fill="#8B4513">« system boundary »  NOISEWATCH</text>
+
+<!-- ══════════════════════════════════════════
+     ACTOR — USER  (far left, vertically centred on user UCs)
+══════════════════════════════════════════ -->
+<!-- head -->
+<circle cx="130" cy="310" r="24" fill="#FDF5E6" stroke="#8B4513" stroke-width="2.2"/>
+<!-- body -->
+<line x1="130" y1="334" x2="130" y2="410" stroke="#8B4513" stroke-width="2.2"/>
+<!-- arms -->
+<line x1="88"  y1="368" x2="172" y2="368" stroke="#8B4513" stroke-width="2.2"/>
+<!-- legs -->
+<line x1="130" y1="410" x2="100" y2="460" stroke="#8B4513" stroke-width="2.2"/>
+<line x1="130" y1="410" x2="160" y2="460" stroke="#8B4513" stroke-width="2.2"/>
+<text x="130" y="482" text-anchor="middle" font-family="Segoe UI,sans-serif"
+      font-size="14" font-weight="800" fill="#8B4513">User</text>
+
+<!-- ══════════════════════════════════════════
+     ACTOR — ADMIN  (far left, lower)
+══════════════════════════════════════════ -->
+<circle cx="130" cy="680" r="24" fill="#FDF5E6" stroke="#C0392B" stroke-width="2.2"/>
+<line x1="130" y1="704" x2="130" y2="780" stroke="#C0392B" stroke-width="2.2"/>
+<line x1="88"  y1="738" x2="172" y2="738" stroke="#C0392B" stroke-width="2.2"/>
+<line x1="130" y1="780" x2="100" y2="830" stroke="#C0392B" stroke-width="2.2"/>
+<line x1="130" y1="780" x2="160" y2="830" stroke="#C0392B" stroke-width="2.2"/>
+<text x="130" y="852" text-anchor="middle" font-family="Segoe UI,sans-serif"
+      font-size="14" font-weight="800" fill="#C0392B">Admin</text>
+
+<!-- ══════════════════════════════════════════
+     ACTOR — RASPBERRY PI  (far right, upper)
+══════════════════════════════════════════ -->
+<rect x="1420" y="230" width="50" height="50" rx="8"
+      fill="#FDF5E6" stroke="#2E7D32" stroke-width="2.2"/>
+<text x="1445" y="250" text-anchor="middle" font-size="20">🍓</text>
+<text x="1445" y="268" text-anchor="middle" font-size="9" fill="#2E7D32" font-weight="800">RPi</text>
+<line x1="1445" y1="280" x2="1445" y2="340" stroke="#2E7D32" stroke-width="2.2"/>
+<line x1="1410" y1="310" x2="1480" y2="310" stroke="#2E7D32" stroke-width="2.2"/>
+<line x1="1445" y1="340" x2="1415" y2="385" stroke="#2E7D32" stroke-width="2.2"/>
+<line x1="1445" y1="340" x2="1475" y2="385" stroke="#2E7D32" stroke-width="2.2"/>
+<text x="1445" y="405" text-anchor="middle" font-family="Segoe UI,sans-serif"
+      font-size="13" font-weight="800" fill="#2E7D32">Raspberry Pi</text>
+<text x="1445" y="422" text-anchor="middle" font-family="Segoe UI,sans-serif"
+      font-size="11" fill="#2E7D32">(Prototype)</text>
+
+<!-- ══════════════════════════════════════════
+     ACTOR — SYSTEM / AI  (far right, lower)
+══════════════════════════════════════════ -->
+<rect x="1420" y="620" width="50" height="50" rx="8"
+      fill="#FDF5E6" stroke="#1565C0" stroke-width="2.2"/>
+<text x="1445" y="640" text-anchor="middle" font-size="20">⚙️</text>
+<text x="1445" y="658" text-anchor="middle" font-size="9" fill="#1565C0" font-weight="800">AI/ML</text>
+<line x1="1445" y1="670" x2="1445" y2="730" stroke="#1565C0" stroke-width="2.2"/>
+<line x1="1410" y1="700" x2="1480" y2="700" stroke="#1565C0" stroke-width="2.2"/>
+<line x1="1445" y1="730" x2="1415" y2="775" stroke="#1565C0" stroke-width="2.2"/>
+<line x1="1445" y1="730" x2="1475" y2="775" stroke="#1565C0" stroke-width="2.2"/>
+<text x="1445" y="795" text-anchor="middle" font-family="Segoe UI,sans-serif"
+      font-size="13" font-weight="800" fill="#1565C0">System / AI</text>
+
+<!-- ══════════════════════════════════════════
+     USE CASES — USER column  (x=560)
+══════════════════════════════════════════ -->
+<ellipse cx="560" cy="110" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="114" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Register / Login</text>
+
+<ellipse cx="560" cy="200" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="204" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Record Noise</text>
+
+<ellipse cx="560" cy="290" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="294" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Submit Noise Report</text>
+
+<ellipse cx="560" cy="380" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="384" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">View Noise Map</text>
+
+<ellipse cx="560" cy="470" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="474" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">View Report History</text>
+
+<ellipse cx="560" cy="560" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="564" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Community Forum</text>
+
+<ellipse cx="560" cy="650" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="654" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Chat with Decibel AI</text>
+
+<ellipse cx="560" cy="740" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="744" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">View Health Exposure</text>
+
+<ellipse cx="560" cy="830" rx="120" ry="28" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.8"/>
+<text x="560" y="834" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Receive Notifications</text>
+
+<!-- ══════════════════════════════════════════
+     USE CASES — ADMIN column  (x=840)
+══════════════════════════════════════════ -->
+<ellipse cx="840" cy="110" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="114" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">View Admin Dashboard</text>
+
+<ellipse cx="840" cy="200" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="204" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Manage Noise Reports</text>
+
+<ellipse cx="840" cy="290" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="294" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Update Report Status</text>
+
+<ellipse cx="840" cy="380" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="384" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">View Analytics &amp; Graphs</text>
+
+<ellipse cx="840" cy="470" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="474" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Manage Users</text>
+
+<ellipse cx="840" cy="560" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="564" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Export Reports</text>
+
+<ellipse cx="840" cy="650" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="654" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Moderate Forum Posts</text>
+
+<ellipse cx="840" cy="740" rx="130" ry="28" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<text x="840" y="744" text-anchor="middle" dominant-baseline="middle"
+      font-family="Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#3E2C23">Send Notifications</text>
+
+<!-- ══════════════════════════════════════════
+     USE CASES — RASPI / SYSTEM column  (x=1150)
+══════════════════════════════════════════ -->
+<ellipse cx="1150" cy="200" rx="130" ry="28" fill="#F0FFF4" stroke="#2E7D32" stroke-width="1.8"/>
+<text x="1150" y="196" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Monitor Ambient</text>
+<text x="1150" y="210" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Noise Level (dB)</text>
+
+<ellipse cx="1150" cy="310" rx="130" ry="28" fill="#F0FFF4" stroke="#2E7D32" stroke-width="1.8"/>
+<text x="1150" y="306" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Detect Noise Threshold</text>
+<text x="1150" y="320" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Breach (&gt; limit)</text>
+
+<ellipse cx="1150" cy="420" rx="130" ry="28" fill="#F0FFF4" stroke="#2E7D32" stroke-width="1.8"/>
+<text x="1150" y="424" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Auto-Record Audio Clip</text>
+
+<ellipse cx="1150" cy="530" rx="130" ry="28" fill="#F0FFF4" stroke="#2E7D32" stroke-width="1.8"/>
+<text x="1150" y="534" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Send Audio to Backend</text>
+
+<ellipse cx="1150" cy="640" rx="130" ry="28" fill="#EEF7FF" stroke="#1565C0" stroke-width="1.8"/>
+<text x="1150" y="636" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">AI/ML Noise Analysis</text>
+<text x="1150" y="650" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" fill="#555">(YAMNet + Flask)</text>
+
+<ellipse cx="1150" cy="750" rx="130" ry="28" fill="#EEF7FF" stroke="#1565C0" stroke-width="1.8"/>
+<text x="1150" y="746" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Generate AI Report</text>
+<text x="1150" y="760" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" fill="#555">(dB, severity, type)</text>
+
+<ellipse cx="1150" cy="860" rx="130" ry="28" fill="#EEF7FF" stroke="#1565C0" stroke-width="1.8"/>
+<text x="1150" y="856" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Auto-add to Admin</text>
+<text x="1150" y="870" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="11" font-weight="600" fill="#3E2C23">Reports Dashboard</text>
+
+<!-- ══════════════════════════════════════════
+     ASSOCIATION LINES — USER → UCs  (straight, clean)
+══════════════════════════════════════════ -->
+<line x1="154" y1="310" x2="440" y2="110" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="320" x2="440" y2="200" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="330" x2="440" y2="290" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="340" x2="440" y2="380" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="350" x2="440" y2="470" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="360" x2="440" y2="560" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="370" x2="440" y2="650" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="380" x2="440" y2="740" stroke="#8B4513" stroke-width="1.6"/>
+<line x1="154" y1="390" x2="440" y2="830" stroke="#8B4513" stroke-width="1.6"/>
+
+<!-- ══════════════════════════════════════════
+     ASSOCIATION LINES — ADMIN → UCs
+══════════════════════════════════════════ -->
+<line x1="154" y1="680" x2="710" y2="110" stroke="#C0392B" stroke-width="1.6"/>
+<line x1="154" y1="690" x2="710" y2="200" stroke="#C0392B" stroke-width="1.6"/>
+<line x1="154" y1="700" x2="710" y2="290" stroke="#C0392B" stroke-width="1.6"/>
+<line x1="154" y1="710" x2="710" y2="380" stroke="#C0392B" stroke-width="1.6"/>
+<line x1="154" y1="720" x2="710" y2="470" stroke="#C0392B" stroke-width="1.6"/>
+<line x1="154" y1="730" x2="710" y2="560" stroke="#C0392B" stroke-width="1.6"/>
+<line x1="154" y1="740" x2="710" y2="650" stroke="#C0392B" stroke-width="1.6"/>
+<line x1="154" y1="750" x2="710" y2="740" stroke="#C0392B" stroke-width="1.6"/>
+
+<!-- ══════════════════════════════════════════
+     ASSOCIATION LINES — RASPI → UCs
+══════════════════════════════════════════ -->
+<line x1="1420" y1="300" x2="1280" y2="200" stroke="#2E7D32" stroke-width="1.6"/>
+<line x1="1420" y1="310" x2="1280" y2="310" stroke="#2E7D32" stroke-width="1.6"/>
+<line x1="1420" y1="320" x2="1280" y2="420" stroke="#2E7D32" stroke-width="1.6"/>
+<line x1="1420" y1="330" x2="1280" y2="530" stroke="#2E7D32" stroke-width="1.6"/>
+
+<!-- ══════════════════════════════════════════
+     ASSOCIATION LINES — SYSTEM/AI → UCs
+══════════════════════════════════════════ -->
+<line x1="1420" y1="660" x2="1280" y2="640" stroke="#1565C0" stroke-width="1.6"/>
+<line x1="1420" y1="670" x2="1280" y2="750" stroke="#1565C0" stroke-width="1.6"/>
+<line x1="1420" y1="680" x2="1280" y2="860" stroke="#1565C0" stroke-width="1.6"/>
+
+<!-- ══════════════════════════════════════════
+     «include» FLOW: RasPi chain (vertical dashed arrows)
+══════════════════════════════════════════ -->
+<!-- Monitor → Detect -->
+<line x1="1150" y1="338" x2="1150" y2="282"
+      stroke="#2E7D32" stroke-width="1.8" stroke-dasharray="6,4"
+      marker-end="url(#arr-open)"/>
+<rect x="1158" y="302" width="62" height="14" rx="3" fill="white" opacity="0.85"/>
+<text x="1189" y="312" text-anchor="middle" font-size="9" fill="#2E7D32" font-style="italic">«include»</text>
+
+<!-- Detect → Auto-Record -->
+<line x1="1150" y1="448" x2="1150" y2="338"
+      stroke="#2E7D32" stroke-width="1.8" stroke-dasharray="6,4"
+      marker-end="url(#arr-open)"/>
+<rect x="1158" y="390" width="62" height="14" rx="3" fill="white" opacity="0.85"/>
+<text x="1189" y="400" text-anchor="middle" font-size="9" fill="#2E7D32" font-style="italic">«include»</text>
+
+<!-- Auto-Record → Send to Backend -->
+<line x1="1150" y1="558" x2="1150" y2="448"
+      stroke="#2E7D32" stroke-width="1.8" stroke-dasharray="6,4"
+      marker-end="url(#arr-open)"/>
+<rect x="1158" y="498" width="62" height="14" rx="3" fill="white" opacity="0.85"/>
+<text x="1189" y="508" text-anchor="middle" font-size="9" fill="#2E7D32" font-style="italic">«include»</text>
+
+<!-- Send to Backend → AI Analysis -->
+<line x1="1150" y1="668" x2="1150" y2="558"
+      stroke="#1565C0" stroke-width="1.8" stroke-dasharray="6,4"
+      marker-end="url(#arr-open)"/>
+<rect x="1158" y="606" width="62" height="14" rx="3" fill="white" opacity="0.85"/>
+<text x="1189" y="616" text-anchor="middle" font-size="9" fill="#1565C0" font-style="italic">«include»</text>
+
+<!-- AI Analysis → Generate Report -->
+<line x1="1150" y1="778" x2="1150" y2="668"
+      stroke="#1565C0" stroke-width="1.8" stroke-dasharray="6,4"
+      marker-end="url(#arr-open)"/>
+<rect x="1158" y="716" width="62" height="14" rx="3" fill="white" opacity="0.85"/>
+<text x="1189" y="726" text-anchor="middle" font-size="9" fill="#1565C0" font-style="italic">«include»</text>
+
+<!-- Generate Report → Auto-add to Admin -->
+<line x1="1150" y1="888" x2="1150" y2="778"
+      stroke="#1565C0" stroke-width="1.8" stroke-dasharray="6,4"
+      marker-end="url(#arr-open)"/>
+<rect x="1158" y="826" width="62" height="14" rx="3" fill="white" opacity="0.85"/>
+<text x="1189" y="836" text-anchor="middle" font-size="9" fill="#1565C0" font-style="italic">«include»</text>
+
+<!-- Auto-add → Admin Manage Reports «extend» -->
+<path d="M1020,860 Q930,860 840,228"
+      fill="none" stroke="#1565C0" stroke-width="1.5" stroke-dasharray="6,4"
+      marker-end="url(#arr-open)"/>
+<rect x="870" y="530" width="62" height="14" rx="3" fill="white" opacity="0.9"/>
+<text x="901" y="540" text-anchor="middle" font-size="9" fill="#1565C0" font-style="italic">«extend»</text>
+
+<!-- ══════════════════════════════════════════
+     LEGEND
+══════════════════════════════════════════ -->
+<rect x="310" y="960" width="980" height="44" rx="8"
+      fill="#F5F0E8" stroke="#E8DDD0" stroke-width="1"/>
+
+<line x1="330" y1="982" x2="370" y2="982" stroke="#8B4513" stroke-width="2"/>
+<text x="376" y="986" font-family="Segoe UI,sans-serif" font-size="11" fill="#5A2D0B" dominant-baseline="middle">Association</text>
+
+<line x1="480" y1="982" x2="520" y2="982" stroke="#555" stroke-width="1.5" stroke-dasharray="5,3"/>
+<text x="526" y="986" font-family="Segoe UI,sans-serif" font-size="11" fill="#5A2D0B" dominant-baseline="middle">«include» / «extend»</text>
+
+<ellipse cx="680" cy="982" rx="32" ry="13" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.5"/>
+<text x="680" y="986" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="10" fill="#3E2C23" dominant-baseline="middle">Use Case</text>
+
+<circle cx="790" cy="976" r="9" fill="#FDF5E6" stroke="#8B4513" stroke-width="1.5"/>
+<line x1="790" y1="985" x2="790" y2="996" stroke="#8B4513" stroke-width="1.5"/>
+<text x="806" y="986" font-family="Segoe UI,sans-serif" font-size="11" fill="#5A2D0B" dominant-baseline="middle">Actor</text>
+
+<rect x="870" y="970" width="44" height="24" rx="4"
+      fill="none" stroke="#DAA520" stroke-width="1.5" stroke-dasharray="6,3"/>
+<text x="920" y="986" font-family="Segoe UI,sans-serif" font-size="11" fill="#5A2D0B" dominant-baseline="middle">System Boundary</text>
+
+</svg>
+</div>
+</body>
+</html>

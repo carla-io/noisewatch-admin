@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NOISEWATCH – ERD</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #F5F0E8; }
+
+header {
+  background: linear-gradient(135deg, #3E2C23, #8B4513);
+  color: white; padding: 18px 32px;
+  display: flex; align-items: center; gap: 12px;
+}
+header h1 { font-size: 20px; font-weight: 800; }
+header p  { font-size: 12px; color: rgba(255,255,255,0.65); margin-top: 3px; }
+
+#erd-wrap {
+  position: relative;
+  width: 1400px;
+  height: 900px;
+  margin: 32px auto;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 6px 32px rgba(62,44,35,0.13);
+  overflow: hidden;
+}
+
+svg#lines {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Entity boxes ── */
+.ent {
+  position: absolute;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 3px 14px rgba(62,44,35,0.13);
+  z-index: 2;
+  min-width: 210px;
+  overflow: hidden;
+  border: 2px solid #E8DDD0;
+}
+.ent-head {
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ent table { width: 100%; border-collapse: collapse; }
+.ent td {
+  padding: 5px 12px;
+  font-size: 11px;
+  border-top: 1px solid #F0EBE3;
+  white-space: nowrap;
+}
+.ent td:first-child { font-weight: 700; color: #5A2D0B; width: 42%; }
+.ent td:nth-child(2){ color: #666; font-family: monospace; font-size: 10px; }
+.ent td:last-child  { text-align: right; }
+
+.tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+}
+.pk  { background:#FFF3CD; color:#856404; }
+.fk  { background:#D1ECF1; color:#0c5460; }
+.req { background:#F8D7DA; color:#721c24; }
+.opt { background:#E2E3E5; color:#383d41; }
+.emb { background:#D4EDDA; color:#155724; }
+
+/* colour themes */
+.h-user   { background: linear-gradient(135deg,#8B4513,#A0522D); }
+.h-report { background: linear-gradient(135deg,#C0392B,#E74C3C); }
+.h-forum  { background: linear-gradient(135deg,#1565C0,#1976D2); }
+.h-notif  { background: linear-gradient(135deg,#6A1B9A,#8E24AA); }
+.h-chat   { background: linear-gradient(135deg,#2E7D32,#388E3C); }
+.h-emb    { background: linear-gradient(135deg,#E65100,#F57C00); }
+
+/* legend */
+.legend {
+  display: flex; gap: 20px; flex-wrap: wrap;
+  padding: 16px 32px 28px;
+  justify-content: center;
+  font-size: 12px; color: #5A2D0B;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.ld { width: 28px; height: 3px; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🔊 NOISEWATCH — Entity Relationship Diagram</h1>
+    <p>MongoDB · 5 Collections · Crow's Foot Notation · Actual Relationship Lines</p>
+  </div>
+</header>
+
+<div id="erd-wrap">
+
+  <!-- SVG lines drawn by JS after layout -->
+  <svg id="lines">
+    <defs>
+      <!-- arrowhead for "many" end -->
+      <marker id="arrow-many" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L9,3 z" fill="#8B4513"/>
+      </marker>
+      <marker id="arrow-one" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+        <circle cx="3" cy="3" r="2.5" fill="#8B4513"/>
+      </marker>
+      <!-- crow's foot (many) -->
+      <marker id="crow" markerWidth="12" markerHeight="12" refX="1" refY="6" orient="auto">
+        <path d="M10,2 L1,6 L10,10" stroke="#8B4513" stroke-width="1.5" fill="none"/>
+        <path d="M10,6 L1,6" stroke="#8B4513" stroke-width="1.5" fill="none"/>
+      </marker>
+      <marker id="one-mark" markerWidth="8" markerHeight="12" refX="4" refY="6" orient="auto">
+        <line x1="4" y1="1" x2="4" y2="11" stroke="#8B4513" stroke-width="1.8"/>
+        <line x1="1" y1="1" x2="1" y2="11" stroke="#8B4513" stroke-width="1.8"/>
+      </marker>
+    </defs>
+  </svg>
+
+  <!-- ── USER (centre-left) ── -->
+  <div class="ent" id="e-user" style="left:80px; top:60px;">
+    <div class="ent-head h-user">👤 USER</div>
+    <table>
+      <tr><td>_id</td><td>ObjectId</td><td><span class="tag pk">PK</span></td></tr>
+      <tr><td>username</td><td>String</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>email</td><td>String</td><td><span class="tag req">req·unique</span></td></tr>
+      <tr><td>password</td><td>String</td><td><span class="tag req">req</span></td></tr>
+      <tr><td>userType</td><td>admin|user</td><td><span class="tag req">req</span></td></tr>
+      <tr><td>profilePhoto</td><td>String</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>isVerified</td><td>Boolean</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>createdAt</td><td>Date</td><td><span class="tag opt">auto</span></td></tr>
+    </table>
+  </div>
+
+  <!-- ── NOISE REPORT (right of user) ── -->
+  <div class="ent" id="e-report" style="left:420px; top:30px;">
+    <div class="ent-head h-report">📋 NOISE REPORT</div>
+    <table>
+      <tr><td>_id</td><td>ObjectId</td><td><span class="tag pk">PK</span></td></tr>
+      <tr><td>userId</td><td>ObjectId</td><td><span class="tag fk">FK→User</span></td></tr>
+      <tr><td>reason</td><td>String</td><td><span class="tag req">req</span></td></tr>
+      <tr><td>noiseLevel</td><td>green…critical</td><td><span class="tag req">req</span></td></tr>
+      <tr><td>status</td><td>pending…resolved</td><td><span class="tag req">req</span></td></tr>
+      <tr><td>location</td><td>{lat,lng,addr}</td><td><span class="tag emb">emb</span></td></tr>
+      <tr><td>geoLocation</td><td>GeoJSON</td><td><span class="tag opt">2dsphere</span></td></tr>
+      <tr><td>attachments</td><td>[ ]</td><td><span class="tag emb">emb array</span></td></tr>
+      <tr><td>aiResults</td><td>[ ]</td><td><span class="tag emb">emb array</span></td></tr>
+      <tr><td>aiSummary</td><td>{avgDb…}</td><td><span class="tag emb">emb</span></td></tr>
+      <tr><td>adminActions</td><td>[ ]</td><td><span class="tag emb">emb array</span></td></tr>
+      <tr><td>consecutiveDays</td><td>Number</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>platform</td><td>ios|android|web</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>createdAt</td><td>Date</td><td><span class="tag opt">auto</span></td></tr>
+    </table>
+  </div>
+
+  <!-- ── FORUM POST (bottom-right) ── -->
+  <div class="ent" id="e-forum" style="left:820px; top:60px;">
+    <div class="ent-head h-forum">💬 FORUM POST</div>
+    <table>
+      <tr><td>_id</td><td>ObjectId</td><td><span class="tag pk">PK</span></td></tr>
+      <tr><td>userId</td><td>ObjectId</td><td><span class="tag fk">FK→User</span></td></tr>
+      <tr><td>text</td><td>String</td><td><span class="tag opt">max 1000</span></td></tr>
+      <tr><td>mediaUrl</td><td>String</td><td><span class="tag opt">Cloudinary</span></td></tr>
+      <tr><td>mediaType</td><td>image|video</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>likes</td><td>[ObjectId]</td><td><span class="tag fk">FK→User[]</span></td></tr>
+      <tr><td>comments</td><td>[Comment]</td><td><span class="tag emb">emb array</span></td></tr>
+      <tr><td>isDeleted</td><td>Boolean</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>deletedReason</td><td>String</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>deletedBy</td><td>user|admin</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>createdAt</td><td>Date</td><td><span class="tag opt">auto</span></td></tr>
+    </table>
+  </div>
+
+  <!-- ── FORUM NOTIFICATION (far right) ── -->
+  <div class="ent" id="e-notif" style="left:1100px; top:380px;">
+    <div class="ent-head h-notif">🔔 FORUM NOTIFICATION</div>
+    <table>
+      <tr><td>_id</td><td>ObjectId</td><td><span class="tag pk">PK</span></td></tr>
+      <tr><td>recipientId</td><td>ObjectId</td><td><span class="tag fk">FK→User</span></td></tr>
+      <tr><td>senderId</td><td>ObjectId</td><td><span class="tag fk">FK→User</span></td></tr>
+      <tr><td>postId</td><td>ObjectId</td><td><span class="tag fk">FK→ForumPost</span></td></tr>
+      <tr><td>type</td><td>like|comment|removed</td><td><span class="tag req">req</span></td></tr>
+      <tr><td>message</td><td>String</td><td><span class="tag req">req</span></td></tr>
+      <tr><td>read</td><td>Boolean</td><td><span class="tag opt">opt</span></td></tr>
+      <tr><td>createdAt</td><td>Date</td><td><span class="tag opt">auto</span></td></tr>
+    </table>
+  </div>
+
+  <!-- ── CHAT HISTORY (bottom-left) ── -->
+  <div class="ent" id="e-chat" style="left:80px; top:520px;">
+    <div class="ent-head h-chat">🤖 CHAT HISTORY</div>
+    <table>
+      <tr><td>_id</td><td>ObjectId</td><td><span class="tag pk">PK</span></td></tr>
+      <tr><td>userId</td><td>ObjectId</td><td><span class="tag fk">FK→User·unique</span></td></tr>
+      <tr><td>messages</td><td>[Message]</td><td><span class="tag emb">emb array</span></td></tr>
+      <tr><td>createdAt</td><td>Date</td><td><span class="tag opt">auto</span></td></tr>
+      <tr><td>updatedAt</td><td>Date</td><td><span class="tag opt">auto</span></td></tr>
+    </table>
+  </div>
+
+  <!-- ── COMMENT embedded ── -->
+  <div class="ent" id="e-comment" style="left:820px; top:560px;">
+    <div class="ent-head h-emb" style="font-size:11px;">📎 COMMENT <span style="opacity:.7">(embedded)</span></div>
+    <table>
+      <tr><td>_id</td><td>ObjectId</td><td><span class="tag pk">auto</span></td></tr>
+      <tr><td>userId</td><td>ObjectId</td><td><span class="tag fk">FK→User</span></td></tr>
+      <tr><td>text</td><td>String</td><td><span class="tag req">max 500</span></td></tr>
+      <tr><td>createdAt</td><td>Date</td><td><span class="tag opt">auto</span></td></tr>
+    </table>
+  </div>
+
+</div><!-- end erd-wrap -->
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="ld" style="background:#8B4513"></div> Relationship line</div>
+  <div class="legend-item"><span style="font-size:14px">||</span>&nbsp; One (mandatory)</div>
+  <div class="legend-item"><span style="font-size:14px">&lt;</span>&nbsp; Many (crow's foot)</div>
+  <div class="legend-item"><span class="tag pk">PK</span>&nbsp; Primary Key</div>
+  <div class="legend-item"><span class="tag fk">FK</span>&nbsp; Foreign Key</div>
+  <div class="legend-item"><span class="tag emb">emb</span>&nbsp; Embedded subdoc</div>
+  <div class="legend-item"><span class="tag req">req</span>&nbsp; Required</div>
+  <div class="legend-item"><span class="tag opt">opt</span>&nbsp; Optional</div>
+</div>
+
+<script>
+// Draw lines between entity boxes after DOM is ready
+window.addEventListener('load', () => {
+  const svg = document.getElementById('lines');
+  const wrap = document.getElementById('erd-wrap');
+  const wRect = wrap.getBoundingClientRect();
+
+  function box(id) {
+    const el = document.getElementById(id);
+    const r  = el.getBoundingClientRect();
+    return {
+      l: r.left - wRect.left,
+      t: r.top  - wRect.top,
+      r: r.right  - wRect.left,
+      b: r.bottom - wRect.top,
+      cx: (r.left + r.right)  / 2 - wRect.left,
+      cy: (r.top  + r.bottom) / 2 - wRect.top,
+      w: r.width,
+      h: r.height,
+    };
+  }
+
+  // Returns the closest edge point on a box toward a target point
+  function edgePoint(b, tx, ty) {
+    const cx = b.cx, cy = b.cy;
+    const dx = tx - cx, dy = ty - cy;
+    const scaleX = dx !== 0 ? (b.w / 2) / Math.abs(dx) : Infinity;
+    const scaleY = dy !== 0 ? (b.h / 2) / Math.abs(dy) : Infinity;
+    const scale  = Math.min(scaleX, scaleY);
+    return { x: cx + dx * scale, y: cy + dy * scale };
+  }
+
+  function drawLine(fromId, toId, label, color = '#8B4513', dashed = false) {
+    const A = box(fromId), B = box(toId);
+    const p1 = edgePoint(A, B.cx, B.cy);
+    const p2 = edgePoint(B, A.cx, A.cy);
+
+    // Slight curve
+    const mx = (p1.x + p2.x) / 2;
+    const my = (p1.y + p2.y) / 2;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const d = `M${p1.x},${p1.y} Q${mx},${my} ${p2.x},${p2.y}`;
+    path.setAttribute('d', d);
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('marker-end', 'url(#crow)');
+    path.setAttribute('marker-start', 'url(#one-mark)');
+    if (dashed) path.setAttribute('stroke-dasharray', '6,4');
+    g.appendChild(path);
+
+    // Label
+    if (label) {
+      const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+      text.setAttribute('x', mx);
+      text.setAttribute('y', my - 6);
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('font-size', '10');
+      text.setAttribute('font-family', 'Segoe UI, sans-serif');
+      text.setAttribute('font-weight', '700');
+      text.setAttribute('fill', color);
+      // white bg rect
+      const bg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      const tw = label.length * 6 + 8;
+      bg.setAttribute('x', mx - tw/2);
+      bg.setAttribute('y', my - 18);
+      bg.setAttribute('width', tw);
+      bg.setAttribute('height', 14);
+      bg.setAttribute('rx', '3');
+      bg.setAttribute('fill', 'white');
+      bg.setAttribute('opacity', '0.85');
+      g.appendChild(bg);
+      text.textContent = label;
+      g.appendChild(text);
+    }
+
+    svg.appendChild(g);
+  }
+
+  // ── Draw all relationships ──────────────────────────────────────────
+  // User → NoiseReport  (1:N)
+  drawLine('e-user',   'e-report',  '1:N submits',   '#C0392B');
+  // User → ForumPost   (1:N)
+  drawLine('e-user',   'e-forum',   '1:N creates',   '#1565C0');
+  // User → ChatHistory (1:1)
+  drawLine('e-user',   'e-chat',    '1:1 has',       '#2E7D32');
+  // ForumPost → Comment (1:N embedded)
+  drawLine('e-forum',  'e-comment', '1:N comments',  '#E65100', true);
+  // ForumPost → ForumNotification (1:N)
+  drawLine('e-forum',  'e-notif',   '1:N triggers',  '#6A1B9A');
+  // User → ForumNotification recipient (1:N)
+  drawLine('e-user',   'e-notif',   '1:N receives',  '#8E24AA');
+  // Comment → User (N:1 — user writes comment)
+  drawLine('e-comment','e-user',    'N:1 written by','#E65100', true);
+});
+</script>
+</body>
+</html>

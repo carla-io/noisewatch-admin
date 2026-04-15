@@ -1,0 +1,236 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>NOISEWATCH DFD Level 1</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#F5F0E8; font-family:'Segoe UI',sans-serif; }
+header { background:linear-gradient(135deg,#3E2C23,#8B4513); color:white; padding:14px 24px; }
+header h1 { font-size:17px; font-weight:800; }
+header p  { font-size:11px; color:rgba(255,255,255,0.65); margin-top:2px; }
+#wrap { padding:20px; }
+svg { display:block; margin:0 auto; background:white; border-radius:12px;
+      box-shadow:0 4px 20px rgba(62,44,35,0.15); }
+</style>
+</head>
+<body>
+<header>
+  <h1>NOISEWATCH — Data Flow Diagram Level 1</h1>
+  <p>Simplified · External Entities · Processes · Data Stores · Key Flows</p>
+</header>
+<div id="wrap">
+<svg width="1100" height="760" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="a"  markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#555"/></marker>
+  <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#8B4513"/></marker>
+  <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#C0392B"/></marker>
+  <marker id="ag" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#2E7D32"/></marker>
+  <marker id="au" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#1565C0"/></marker>
+  <marker id="ad" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#DAA520"/></marker>
+</defs>
+
+<!-- background -->
+<rect x="10" y="10" width="1080" height="740" rx="10" fill="#FDFAF5" stroke="#E8DDD0" stroke-width="1"/>
+
+<!-- ═══ EXTERNAL ENTITIES ═══ -->
+<!-- User -->
+<rect x="28" y="110" width="110" height="44" rx="2" fill="#FFF3E0" stroke="#8B4513" stroke-width="2"/>
+<line x1="36" y1="110" x2="36" y2="154" stroke="#8B4513" stroke-width="2"/>
+<text x="83" y="129" text-anchor="middle" font-size="12" font-weight="700" fill="#5D1A00">User</text>
+<text x="83" y="145" text-anchor="middle" font-size="10" fill="#8B4513">Mobile App</text>
+
+<!-- Admin -->
+<rect x="28" y="540" width="110" height="44" rx="2" fill="#FFF0F0" stroke="#C0392B" stroke-width="2"/>
+<line x1="36" y1="540" x2="36" y2="584" stroke="#C0392B" stroke-width="2"/>
+<text x="83" y="559" text-anchor="middle" font-size="12" font-weight="700" fill="#C0392B">Admin</text>
+<text x="83" y="575" text-anchor="middle" font-size="10" fill="#C0392B">Web Dashboard</text>
+
+<!-- Raspberry Pi -->
+<rect x="962" y="110" width="110" height="44" rx="2" fill="#F0FFF4" stroke="#2E7D32" stroke-width="2"/>
+<line x1="970" y1="110" x2="970" y2="154" stroke="#2E7D32" stroke-width="2"/>
+<text x="1017" y="129" text-anchor="middle" font-size="12" font-weight="700" fill="#1B5E20">Raspberry Pi</text>
+<text x="1017" y="145" text-anchor="middle" font-size="10" fill="#2E7D32">Prototype</text>
+
+<!-- ═══ PROCESSES ═══ -->
+<!-- P1 Core System (top center) -->
+<ellipse cx="550" cy="132" rx="130" ry="40" fill="#FFF9F0" stroke="#8B4513" stroke-width="2.2"/>
+<text x="550" y="124" text-anchor="middle" font-size="10" font-weight="700" fill="#8B4513">P1</text>
+<text x="550" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#3E2C23">NOISEWATCH</text>
+<text x="550" y="152" text-anchor="middle" font-size="10" fill="#555">Core System</text>
+
+<!-- P2 AI/ML Analysis (right middle) -->
+<ellipse cx="820" cy="320" rx="110" ry="38" fill="#EEF4FF" stroke="#1565C0" stroke-width="2.2"/>
+<text x="820" y="312" text-anchor="middle" font-size="10" font-weight="700" fill="#1565C0">P2</text>
+<text x="820" y="326" text-anchor="middle" font-size="12" font-weight="700" fill="#3E2C23">AI/ML Analysis</text>
+<text x="820" y="340" text-anchor="middle" font-size="10" fill="#555">Flask + YAMNet</text>
+
+<!-- P3 Report Management (center middle) -->
+<ellipse cx="550" cy="320" rx="110" ry="38" fill="#FFF9F0" stroke="#8B4513" stroke-width="2.2"/>
+<text x="550" y="312" text-anchor="middle" font-size="10" font-weight="700" fill="#8B4513">P3</text>
+<text x="550" y="326" text-anchor="middle" font-size="12" font-weight="700" fill="#3E2C23">Report Management</text>
+<text x="550" y="340" text-anchor="middle" font-size="10" fill="#555">Submit · View · Update</text>
+
+<!-- P4 Community and Chat (left middle) -->
+<ellipse cx="280" cy="320" rx="110" ry="38" fill="#FFF9F0" stroke="#8B4513" stroke-width="2.2"/>
+<text x="280" y="312" text-anchor="middle" font-size="10" font-weight="700" fill="#8B4513">P4</text>
+<text x="280" y="326" text-anchor="middle" font-size="12" font-weight="700" fill="#3E2C23">Community &amp; Chat</text>
+<text x="280" y="340" text-anchor="middle" font-size="10" fill="#555">Forum · Decibel AI</text>
+
+<!-- P5 Admin Dashboard (bottom center) -->
+<ellipse cx="550" cy="520" rx="120" ry="38" fill="#FFF0F0" stroke="#C0392B" stroke-width="2.2"/>
+<text x="550" y="512" text-anchor="middle" font-size="10" font-weight="700" fill="#C0392B">P5</text>
+<text x="550" y="526" text-anchor="middle" font-size="12" font-weight="700" fill="#3E2C23">Admin Dashboard</text>
+<text x="550" y="540" text-anchor="middle" font-size="10" fill="#555">Analytics · Moderate · Export</text>
+
+<!-- ═══ DATA STORES ═══ -->
+<!-- D1 Users DB -->
+<line x1="155" y1="440" x2="310" y2="440" stroke="#DAA520" stroke-width="2"/>
+<line x1="155" y1="456" x2="310" y2="456" stroke="#DAA520" stroke-width="2"/>
+<text x="163" y="452" font-size="10" font-weight="700" fill="#7B5800">D1  Users DB</text>
+
+<!-- D2 Noise Reports DB -->
+<line x1="420" y1="440" x2="680" y2="440" stroke="#DAA520" stroke-width="2"/>
+<line x1="420" y1="456" x2="680" y2="456" stroke="#DAA520" stroke-width="2"/>
+<text x="428" y="452" font-size="10" font-weight="700" fill="#7B5800">D2  Noise Reports DB</text>
+
+<!-- D3 Forum / Chat / Notif DB -->
+<line x1="700" y1="440" x2="950" y2="440" stroke="#DAA520" stroke-width="2"/>
+<line x1="700" y1="456" x2="950" y2="456" stroke="#DAA520" stroke-width="2"/>
+<text x="708" y="452" font-size="10" font-weight="700" fill="#7B5800">D3  Forum · Chat · Notif DB</text>
+
+<!-- ═══ DATA FLOWS ═══ -->
+
+<!-- User → P1: Login/Register -->
+<line x1="138" y1="130" x2="418" y2="130" stroke="#8B4513" stroke-width="1.6" marker-end="url(#ab)"/>
+<rect x="220" y="118" width="90" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="265" y="129" text-anchor="middle" font-size="10" fill="#5D1A00">Login / Register</text>
+
+<!-- P1 → User: Session + Notifs -->
+<line x1="418" y1="144" x2="138" y2="144" stroke="#8B4513" stroke-width="1.6" marker-end="url(#ab)"/>
+<rect x="220" y="145" width="90" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="265" y="156" text-anchor="middle" font-size="10" fill="#5D1A00">Session + Notifs</text>
+
+<!-- User → P3: Submit Report (down left side then right) -->
+<path d="M83,154 L83,320 L438,320" stroke="#8B4513" stroke-width="1.6" fill="none" marker-end="url(#ab)"/>
+<rect x="40" y="228" width="68" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="74" y="239" text-anchor="middle" font-size="10" fill="#5D1A00">Submit Report</text>
+
+<!-- P3 → User: Report Status -->
+<path d="M438,334 L93,334 L93,156" stroke="#8B4513" stroke-width="1.6" fill="none" marker-end="url(#ab)"/>
+<rect x="200" y="335" width="76" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="238" y="346" text-anchor="middle" font-size="10" fill="#5D1A00">Report Status</text>
+
+<!-- User → P4: Post / Chat -->
+<path d="M73,154 L73,310 L168,310" stroke="#8B4513" stroke-width="1.6" fill="none" marker-end="url(#ab)"/>
+<rect x="28" y="218" width="52" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="54" y="229" text-anchor="middle" font-size="10" fill="#5D1A00">Post/Chat</text>
+
+<!-- P4 → User: AI Reply -->
+<path d="M168,330 L63,330 L63,156" stroke="#8B4513" stroke-width="1.6" fill="none" marker-end="url(#ab)"/>
+<rect x="20" y="278" width="48" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="44" y="289" text-anchor="middle" font-size="10" fill="#5D1A00">AI Reply</text>
+
+<!-- RasPi → P1: Audio Stream -->
+<line x1="960" y1="128" x2="682" y2="128" stroke="#2E7D32" stroke-width="1.6" marker-end="url(#ag)"/>
+<rect x="790" y="116" width="82" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="831" y="127" text-anchor="middle" font-size="10" fill="#1B5E20">Audio Stream</text>
+
+<!-- RasPi → P2: Audio for AI -->
+<path d="M1017,154 L1017,320 L932,320" stroke="#2E7D32" stroke-width="1.6" fill="none" marker-end="url(#ag)"/>
+<rect x="960" y="228" width="72" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="996" y="239" text-anchor="middle" font-size="10" fill="#1B5E20">Audio for AI</text>
+
+<!-- P1 → P2: Audio + Meta -->
+<path d="M660,144 L820,144 L820,280" stroke="#555" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="700" y="132" width="76" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="738" y="143" text-anchor="middle" font-size="10" fill="#333">Audio + Meta</text>
+
+<!-- P2 → P3: Analysis Result -->
+<line x1="708" y1="320" x2="662" y2="320" stroke="#1565C0" stroke-width="1.6" marker-end="url(#au)"/>
+<rect x="668" y="308" width="82" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="709" y="319" text-anchor="middle" font-size="10" fill="#0D47A1">Analysis Result</text>
+
+<!-- P1 → P3: Report Data -->
+<line x1="550" y1="174" x2="550" y2="280" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="556" y="218" width="66" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="589" y="229" text-anchor="middle" font-size="10" fill="#333">Report Data</text>
+
+<!-- P3 → P5: Reports for Admin -->
+<line x1="550" y1="360" x2="550" y2="480" stroke="#C0392B" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="556" y="408" width="76" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="594" y="419" text-anchor="middle" font-size="10" fill="#C0392B">Reports Data</text>
+
+<!-- P4 → P5: Forum Data -->
+<path d="M280,360 L280,520 L428,520" stroke="#C0392B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+<rect x="218" y="430" width="66" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="251" y="441" text-anchor="middle" font-size="10" fill="#C0392B">Forum Data</text>
+
+<!-- Admin → P5: Manage/Moderate -->
+<line x1="138" y1="562" x2="428" y2="530" stroke="#C0392B" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="230" y="540" width="90" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="275" y="551" text-anchor="middle" font-size="10" fill="#C0392B">Manage/Moderate</text>
+
+<!-- P5 → Admin: Analytics Report -->
+<path d="M428,535 L75,535 L75,586" stroke="#C0392B" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>
+<rect x="200" y="523" width="80" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="240" y="534" text-anchor="middle" font-size="10" fill="#C0392B">Analytics Report</text>
+
+<!-- P1 ↔ D1 -->
+<line x1="280" y1="360" x2="232" y2="438" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="244" y1="438" x2="292" y2="360" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="240" y="392" width="46" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="263" y="403" text-anchor="middle" font-size="10" fill="#7B5800">Users</text>
+
+<!-- P3 ↔ D2 -->
+<line x1="510" y1="360" x2="510" y2="438" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="524" y1="438" x2="524" y2="360" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="530" y="392" width="52" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="556" y="403" text-anchor="middle" font-size="10" fill="#7B5800">Reports</text>
+
+<!-- P4 ↔ D3 -->
+<path d="M390" fill="none"/>
+<line x1="380" y1="348" x2="718" y2="438" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="718" y1="438" x2="380" y2="360" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="510" y="386" width="80" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="550" y="397" text-anchor="middle" font-size="10" fill="#7B5800">Forum/Chat/Notif</text>
+
+<!-- P2 → D2: AI Results -->
+<path d="M820,360 L820,440 L682,440" stroke="#DAA520" stroke-width="1.5" fill="none" marker-end="url(#ad)"/>
+<rect x="720" y="428" width="56" height="14" rx="2" fill="white" opacity="0.92"/>
+<text x="748" y="439" text-anchor="middle" font-size="10" fill="#7B5800">AI Results</text>
+
+<!-- ═══ LEGEND ═══ -->
+<rect x="20" y="640" width="1060" height="96" rx="8" fill="#F5F0E8" stroke="#E8DDD0" stroke-width="1"/>
+<text x="550" y="660" text-anchor="middle" font-size="12" font-weight="700" fill="#5D1A00">LEGEND</text>
+
+<rect x="38" y="670" width="70" height="28" rx="2" fill="#FFF3E0" stroke="#8B4513" stroke-width="1.5"/>
+<line x1="44" y1="670" x2="44" y2="698" stroke="#8B4513" stroke-width="1.5"/>
+<text x="73" y="688" text-anchor="middle" font-size="10" fill="#5D1A00">External Entity</text>
+
+<ellipse cx="200" cy="684" rx="55" ry="18" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.5"/>
+<text x="200" y="688" text-anchor="middle" font-size="10" fill="#5D1A00">Process (oval)</text>
+
+<line x1="310" y1="676" x2="420" y2="676" stroke="#DAA520" stroke-width="2"/>
+<line x1="310" y1="692" x2="420" y2="692" stroke="#DAA520" stroke-width="2"/>
+<text x="365" y="688" text-anchor="middle" font-size="10" fill="#7B5800">D#  Data Store</text>
+
+<line x1="460" y1="684" x2="510" y2="684" stroke="#8B4513" stroke-width="2" marker-end="url(#ab)"/>
+<text x="580" y="688" font-size="10" fill="#5D1A00">User / Admin flow</text>
+
+<line x1="680" y1="684" x2="730" y2="684" stroke="#1565C0" stroke-width="2" marker-end="url(#au)"/>
+<text x="800" y="688" font-size="10" fill="#0D47A1">AI / System flow</text>
+
+<line x1="460" y1="706" x2="510" y2="706" stroke="#2E7D32" stroke-width="2" marker-end="url(#ag)"/>
+<text x="580" y="710" font-size="10" fill="#1B5E20">Raspberry Pi flow</text>
+
+<line x1="680" y1="706" x2="730" y2="706" stroke="#DAA520" stroke-width="2" marker-end="url(#ad)"/>
+<text x="800" y="710" font-size="10" fill="#7B5800">Database flow</text>
+
+<line x1="900" y1="684" x2="950" y2="684" stroke="#C0392B" stroke-width="2" marker-end="url(#ar)"/>
+<text x="1020" y="688" font-size="10" fill="#C0392B">Admin flow</text>
+
+</svg>
+</div>
+</body>
+</html>

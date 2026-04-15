@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>NOISEWATCH – Conceptual Framework (IPO)</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#F5F0E8;
+  font-family:'Segoe UI',sans-serif;
+  display:flex; flex-direction:column;
+  align-items:center; padding:40px 24px;
+}
+.title-block { text-align:center; margin-bottom:36px; }
+.title-block h1 { font-size:20px; font-weight:800; color:#3E2C23; }
+.title-block p  { font-size:12px; color:#A89070; margin-top:4px; }
+
+/* ── IPO table ── */
+.ipo {
+  display:flex; align-items:stretch; gap:0;
+  width:100%; max-width:1000px;
+  background:white; border-radius:14px;
+  box-shadow:0 4px 24px rgba(62,44,35,0.12);
+  overflow:hidden;
+}
+
+.col { flex:1; display:flex; flex-direction:column; }
+
+.col-head {
+  padding:16px 12px 12px;
+  text-align:center;
+  color:white;
+  font-size:16px; font-weight:900; letter-spacing:2px;
+}
+.col-head small {
+  display:block; font-size:10px; font-weight:400;
+  letter-spacing:0.5px; opacity:0.8; margin-top:3px;
+}
+
+.col-input   .col-head { background:linear-gradient(135deg,#1565C0,#1976D2); }
+.col-process .col-head { background:linear-gradient(135deg,#3E2C23,#8B4513); }
+.col-output  .col-head { background:linear-gradient(135deg,#2E7D32,#388E3C); }
+
+.col-body { padding:18px 14px; display:flex; flex-direction:column; gap:8px; }
+
+.item {
+  padding:10px 12px;
+  border-radius:8px;
+  border-left:3px solid;
+}
+.col-input   .item { background:#EEF4FF; border-color:#1565C0; }
+.col-process .item { background:#FFF9F0; border-color:#8B4513; }
+.col-output  .item { background:#F0FFF4; border-color:#2E7D32; }
+
+.item-title {
+  font-size:12px; font-weight:700; margin-bottom:2px;
+}
+.col-input   .item-title { color:#1565C0; }
+.col-process .item-title { color:#8B4513; }
+.col-output  .item-title { color:#2E7D32; }
+
+.item-desc { font-size:11px; color:#666; line-height:1.5; }
+
+/* arrows between columns */
+.arrow {
+  width:44px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background:white;
+}
+
+/* footer */
+.footer {
+  margin-top:24px; max-width:1000px; width:100%;
+  background:white; border-radius:10px;
+  padding:14px 20px;
+  box-shadow:0 2px 10px rgba(62,44,35,0.08);
+  font-size:11px; color:#8B7355;
+  text-align:center; line-height:1.8;
+}
+.footer strong { color:#3E2C23; }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1>NOISEWATCH — Conceptual Framework (IPO Model)</h1>
+  <p>Input–Process–Output</p>
+</div>
+
+<div class="ipo">
+
+  <!-- INPUT -->
+  <div class="col col-input">
+    <div class="col-head">INPUT <small>Data &amp; Sources</small></div>
+    <div class="col-body">
+      <div class="item">
+        <div class="item-title">Audio Recording</div>
+        <div class="item-desc">User-recorded or Raspberry Pi auto-captured noise audio clips</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Location Data</div>
+        <div class="item-desc">GPS coordinates and address from user device</div>
+      </div>
+      <div class="item">
+        <div class="item-title">User Credentials</div>
+        <div class="item-desc">Email, password, and profile information</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Report Details</div>
+        <div class="item-desc">Noise type, comment, and severity level from user</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Raspberry Pi Sensor</div>
+        <div class="item-desc">Continuous ambient dB readings; triggers auto-recording on threshold breach</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Forum Posts</div>
+        <div class="item-desc">Text, images, and videos from community users</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Chatbot Queries</div>
+        <div class="item-desc">User questions about noise laws, health effects, and reporting</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow">
+    <svg width="44" height="44" viewBox="0 0 44 44">
+      <polygon points="8,16 32,22 8,28" fill="#1565C0" opacity="0.6"/>
+    </svg>
+  </div>
+
+  <!-- PROCESS -->
+  <div class="col col-process">
+    <div class="col-head">PROCESS <small>System Operations</small></div>
+    <div class="col-body">
+      <div class="item">
+        <div class="item-title">User Authentication</div>
+        <div class="item-desc">Email verification, JWT token generation, credential validation</div>
+      </div>
+      <div class="item">
+        <div class="item-title">AI/ML Noise Analysis</div>
+        <div class="item-desc">YAMNet classifies sound type, computes dB, severity, and distance via Flask</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Report Processing</div>
+        <div class="item-desc">Validates, stores reports in MongoDB; uploads media to Cloudinary</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Geospatial Aggregation</div>
+        <div class="item-desc">Aggregates report coordinates to generate heatmap and hotspot data</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Content Moderation</div>
+        <div class="item-desc">Filters forum posts using bad-words package and Filipino profanity list</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Health Exposure Calculation</div>
+        <div class="item-desc">Computes weekly noise dose vs WHO/NIOSH safe exposure limits</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Notification &amp; Analytics</div>
+        <div class="item-desc">Delivers alerts and aggregates report data for charts and exports</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow">
+    <svg width="44" height="44" viewBox="0 0 44 44">
+      <polygon points="8,16 32,22 8,28" fill="#8B4513" opacity="0.6"/>
+    </svg>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="col col-output">
+    <div class="col-head">OUTPUT <small>Results &amp; Deliverables</small></div>
+    <div class="col-body">
+      <div class="item">
+        <div class="item-title">Noise Disturbance Reports</div>
+        <div class="item-desc">Structured reports with AI results viewable by users and admins</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Interactive Noise Heatmap</div>
+        <div class="item-desc">Real-time map showing noise hotspots and severity levels</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Health Exposure Dashboard</div>
+        <div class="item-desc">Weekly exposure percentage, risk level, and health advisory per user</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Admin Analytics Dashboard</div>
+        <div class="item-desc">Charts and statistics on noise trends, reports, and user activity</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Exported Reports</div>
+        <div class="item-desc">PDF and Excel exports for government or research use</div>
+      </div>
+      <div class="item">
+        <div class="item-title">Push Notifications</div>
+        <div class="item-desc">Alerts for report status updates and forum interactions</div>
+      </div>
+      <div class="item">
+        <div class="item-title">AI Chatbot &amp; Forum</div>
+        <div class="item-desc">Decibel AI responses and moderated community discussion feed</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <strong>NOISEWATCH</strong> — Noise Pollution Monitoring and Community Reporting Platform<br/>
+  Tech Stack: React Native &nbsp;|&nbsp; React.js &nbsp;|&nbsp; Node.js / Express &nbsp;|&nbsp; MongoDB &nbsp;|&nbsp; Flask / YAMNet AI &nbsp;|&nbsp; Cloudinary &nbsp;|&nbsp; Raspberry Pi
+</div>
+
+</body>
+</html>

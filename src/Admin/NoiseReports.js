@@ -19,6 +19,11 @@ const NoiseReports = ({ navigation }) => {
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [statusModalVisible, setStatusModalVisible] = useState(false);
+
+  // AI Forensic Analysis modal
+  const [aiModalVisible, setAiModalVisible]   = useState(false);
+  const [aiModalData, setAiModalData]         = useState(null);
+  const openAiModal = (aiResult) => { setAiModalData(aiResult); setAiModalVisible(true); };
   
   // Search and filter states
   const [searchQuery, setSearchQuery] = useState('');
@@ -1264,6 +1269,25 @@ const playAudio = async (audioUri, reportId) => {
                       </div>
                     )}
 
+                    {/* AI Forensic Analysis buttons per file */}
+                    {report.aiResults && report.aiResults.length > 0 && (
+                      <div className="forensic-buttons-section">
+                        {report.aiResults.map((aiResult, idx) => (
+                          <button
+                            key={idx}
+                            className={`forensic-btn ${aiResult.is_reportable ? 'forensic-btn-reportable' : ''}`}
+                            onClick={(e) => { e.stopPropagation(); openAiModal(aiResult); }}
+                          >
+                            <span className="material-icons" style={{ fontSize: 16 }}>biotech</span>
+                            🔬 AI Forensic Analysis — File {idx + 1}
+                            {aiResult.fileName ? ` (${aiResult.fileName.substring(0, 20)}...)` : ''}
+                            {aiResult.is_reportable && <span className="forensic-reportable-badge">!</span>}
+                            <span className="material-icons" style={{ fontSize: 16, marginLeft: 'auto' }}>chevron_right</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Render media — handles both multi-file attachments and single mediaUrl */}
                     {renderMediaSection(report)}
 
@@ -1350,6 +1374,111 @@ const playAudio = async (audioUri, reportId) => {
           </div>
         </div>
       )}
+
+      {/* ── AI Forensic Analysis Modal ── */}
+      {aiModalVisible && aiModalData && (
+        <div className="ai-modal-overlay" onClick={() => setAiModalVisible(false)}>
+          <div className="ai-modal-container" onClick={e => e.stopPropagation()}>
+            <div className="ai-modal-header">
+              <span className="ai-modal-title">🔬 AI Forensic Analysis</span>
+              <button className="ai-modal-close" onClick={() => setAiModalVisible(false)}>
+                <span className="material-icons">close</span>
+              </button>
+            </div>
+            <div className="ai-modal-body">
+              <div className="ai-file-info">
+                <span className="material-icons" style={{ color: '#8B4513' }}>
+                  {aiModalData.type === 'video' ? 'videocam' : 'audiotrack'}
+                </span>
+                <span className="ai-file-name">{aiModalData.fileName || 'Recording'}</span>
+                {aiModalData.source && (
+                  <span className={`source-pill ${aiModalData.source === 'live' ? 'source-live' : 'source-dl'}`}>
+                    <span className="material-icons" style={{ fontSize: 12 }}>
+                      {aiModalData.source === 'live' ? 'mic' : 'download'}
+                    </span>
+                    {aiModalData.source === 'live' ? 'Live' : 'Downloaded'}
+                  </span>
+                )}
+              </div>
+              {aiModalData.is_reportable && (
+                <div className={`ai-alert ${aiModalData.severity_name === 'CRITICAL' ? 'ai-alert-critical' : 'ai-alert-reportable'}`}>
+                  <span className="material-icons">warning</span>
+                  <div>
+                    <div className="ai-alert-title">
+                      {aiModalData.severity_name === 'CRITICAL' ? '🚨 CRITICAL VIOLATION' : '⚠️ REPORTABLE NOISE'}
+                    </div>
+                    {aiModalData.recommendation && <div className="ai-alert-sub">{aiModalData.recommendation}</div>}
+                  </div>
+                </div>
+              )}
+              <div className="ai-metrics-grid">
+                <div className="ai-metric-card">
+                  <span className="material-icons">volume_up</span>
+                  <div className="ai-metric-value">{aiModalData.decibel ?? 0} dB</div>
+                  <div className="ai-metric-label">DECIBEL</div>
+                </div>
+                <div className="ai-metric-card">
+                  <span className="material-icons">speed</span>
+                  <div className="ai-metric-value">{aiModalData.noise_level?.level || 'N/A'}</div>
+                  <div className="ai-metric-label">NOISE LEVEL</div>
+                </div>
+                <div className="ai-metric-card">
+                  <span className="material-icons">near_me</span>
+                  <div className="ai-metric-value">~{aiModalData.distance?.meters ?? 0}m</div>
+                  <div className="ai-metric-label">DISTANCE</div>
+                </div>
+              </div>
+              {aiModalData.distance && (
+                <div className="ai-section">
+                  <div className="ai-section-header"><span className="material-icons">explore</span><span>Distance Estimation</span></div>
+                  <div className="ai-dist-cat">{aiModalData.distance.category || 'Unknown'}</div>
+                  <div className="ai-dist-meters">{aiModalData.distance.meters} meters from source</div>
+                  {aiModalData.distance.reference_sound && <div className="ai-dist-ref">Based on {aiModalData.distance.reference_sound} ({aiModalData.distance.reference_db}dB at 1m)</div>}
+                  {aiModalData.distance.description && <div className="ai-dist-desc">{aiModalData.distance.description}</div>}
+                </div>
+              )}
+              {aiModalData.reasons && aiModalData.reasons.length > 0 && (
+                <div className="ai-section ai-section-red">
+                  <div className="ai-section-header" style={{ color: '#F44336' }}>
+                    <span className="material-icons" style={{ color: '#F44336' }}>report_problem</span>
+                    <span>Violation Reasons</span>
+                  </div>
+                  {aiModalData.reasons.map((r, i) => (
+                    <div key={i} className="ai-reason-row">
+                      <span className="material-icons" style={{ color: '#F44336', fontSize: 16 }}>error</span>
+                      <span>{r}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {aiModalData.detections && aiModalData.detections.length > 0 && (
+                <div className="ai-section">
+                  <div className="ai-section-header"><span className="material-icons">list</span><span>Sound Classifications</span></div>
+                  {aiModalData.detections.map((det, i) => (
+                    <div key={i} className="ai-detection-row">
+                      <div className={`ai-det-rank ${i === 0 ? 'ai-det-rank-gold' : 'ai-det-rank-dark'}`}>#{i+1}</div>
+                      <div className="ai-det-content">
+                        <div className="ai-det-class">{det.class}</div>
+                        <div className="ai-conf-row">
+                          <div className="ai-conf-bg"><div className="ai-conf-fill" style={{ width: `${(det.confidence * 100).toFixed(1)}%` }} /></div>
+                          <span className="ai-conf-pct">{(det.confidence * 100).toFixed(1)}%</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {aiModalData.processing_time != null && (
+                <div className="ai-footer">
+                  <span className="material-icons" style={{ fontSize: 14, color: '#DAA520' }}>schedule</span>
+                  <span>Processed in {aiModalData.processing_time}s</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

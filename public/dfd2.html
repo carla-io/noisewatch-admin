@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>NOISEWATCH DFD Level 2</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#F5F0E8; font-family:'Segoe UI',sans-serif; }
+header { background:linear-gradient(135deg,#3E2C23,#8B4513); color:white; padding:14px 24px; }
+header h1 { font-size:17px; font-weight:800; }
+header p  { font-size:11px; color:rgba(255,255,255,0.65); margin-top:2px; }
+#wrap { padding:20px; overflow:auto; }
+svg { display:block; margin:0 auto; background:white; border-radius:12px;
+      box-shadow:0 4px 20px rgba(62,44,35,0.15); }
+</style>
+</head>
+<body>
+<header>
+  <h1>NOISEWATCH — Data Flow Diagram Level 2</h1>
+  <p>Expanded sub-processes for each Level 1 process</p>
+</header>
+<div id="wrap">
+<svg width="1300" height="1800" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="a"  markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#555"/></marker>
+  <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#8B4513"/></marker>
+  <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#C0392B"/></marker>
+  <marker id="ag" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#2E7D32"/></marker>
+  <marker id="au" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#1565C0"/></marker>
+  <marker id="ad" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3z" fill="#DAA520"/></marker>
+</defs>
+
+<!-- full background -->
+<rect x="0" y="0" width="1300" height="1800" fill="#FDFAF5"/>
+
+<!-- ═══════════════════════════════════════════════════
+     SECTION LABELS (swim lane headers)
+═══════════════════════════════════════════════════ -->
+<rect x="10" y="10" width="1280" height="30" rx="6" fill="#3E2C23"/>
+<text x="650" y="30" text-anchor="middle" font-size="13" font-weight="800" fill="#DAA520">NOISEWATCH — DFD Level 2 (Sub-process Expansion)</text>
+
+<!-- ─────────────────────────────────────────────────
+     P1 EXPANSION: User Authentication
+     y: 60 – 280
+───────────────────────────────────────────────── -->
+<rect x="10" y="55" width="1280" height="240" rx="6" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.5" stroke-dasharray="6,3"/>
+<text x="22" y="74" font-size="12" font-weight="800" fill="#8B4513">P1 — User Authentication</text>
+
+<!-- External: User -->
+<rect x="28" y="130" width="90" height="36" rx="2" fill="#FFF3E0" stroke="#8B4513" stroke-width="1.8"/>
+<line x1="35" y1="130" x2="35" y2="166" stroke="#8B4513" stroke-width="1.8"/>
+<text x="73" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#5D1A00">User</text>
+
+<!-- P1.1 Validate Credentials -->
+<ellipse cx="260" cy="148" rx="90" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="260" y="143" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P1.1</text>
+<text x="260" y="156" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Validate Credentials</text>
+
+<!-- P1.2 Generate JWT Token -->
+<ellipse cx="500" cy="148" rx="90" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="500" y="143" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P1.2</text>
+<text x="500" y="156" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Generate JWT Token</text>
+
+<!-- P1.3 Send Verification Email -->
+<ellipse cx="740" cy="148" rx="100" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="740" y="143" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P1.3</text>
+<text x="740" y="156" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Send Verification Email</text>
+
+<!-- P1.4 Manage Profile -->
+<ellipse cx="980" cy="148" rx="90" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="980" y="143" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P1.4</text>
+<text x="980" y="156" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Manage Profile</text>
+
+<!-- D1 Users DB -->
+<line x1="200" y1="240" x2="1100" y2="240" stroke="#DAA520" stroke-width="1.8"/>
+<line x1="200" y1="254" x2="1100" y2="254" stroke="#DAA520" stroke-width="1.8"/>
+<text x="208" y="251" font-size="10" font-weight="700" fill="#7B5800">D1  Users DB</text>
+
+<!-- flows P1 -->
+<line x1="118" y1="148" x2="168" y2="148" stroke="#8B4513" stroke-width="1.5" marker-end="url(#ab)"/>
+<rect x="120" y="136" width="46" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="143" y="147" text-anchor="middle" font-size="9" fill="#5D1A00">Credentials</text>
+
+<line x1="350" y1="148" x2="408" y2="148" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="352" y="136" width="54" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="379" y="147" text-anchor="middle" font-size="9" fill="#333">Valid User</text>
+
+<line x1="590" y1="148" x2="638" y2="148" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="592" y="136" width="44" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="614" y="147" text-anchor="middle" font-size="9" fill="#333">JWT Token</text>
+
+<line x1="840" y1="148" x2="888" y2="148" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="842" y="136" width="44" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="864" y="147" text-anchor="middle" font-size="9" fill="#333">Verified</text>
+
+<!-- P1.1 ↔ D1 -->
+<line x1="260" y1="180" x2="260" y2="238" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="272" y1="238" x2="272" y2="180" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="276" y="202" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="304" y="213" text-anchor="middle" font-size="9" fill="#7B5800">Read/Write</text>
+
+<!-- P1.4 ↔ D1 -->
+<line x1="980" y1="180" x2="980" y2="238" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="992" y1="238" x2="992" y2="180" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="996" y="202" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="1024" y="213" text-anchor="middle" font-size="9" fill="#7B5800">Read/Write</text>
+
+<!-- ─────────────────────────────────────────────────
+     P2 EXPANSION: AI/ML Analysis
+     y: 310 – 530
+───────────────────────────────────────────────── -->
+<rect x="10" y="305" width="1280" height="240" rx="6" fill="#EEF4FF" stroke="#1565C0" stroke-width="1.5" stroke-dasharray="6,3"/>
+<text x="22" y="324" font-size="12" font-weight="800" fill="#1565C0">P2 — AI/ML Noise Analysis</text>
+
+<!-- External: Raspberry Pi -->
+<rect x="28" y="380" width="100" height="36" rx="2" fill="#F0FFF4" stroke="#2E7D32" stroke-width="1.8"/>
+<line x1="35" y1="380" x2="35" y2="416" stroke="#2E7D32" stroke-width="1.8"/>
+<text x="78" y="402" text-anchor="middle" font-size="11" font-weight="700" fill="#1B5E20">Raspberry Pi</text>
+
+<!-- P2.1 Receive Audio -->
+<ellipse cx="260" cy="398" rx="90" ry="32" fill="#EEF4FF" stroke="#1565C0" stroke-width="2"/>
+<text x="260" y="393" text-anchor="middle" font-size="9" font-weight="700" fill="#1565C0">P2.1</text>
+<text x="260" y="406" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Receive Audio</text>
+
+<!-- P2.2 YAMNet Classification -->
+<ellipse cx="500" cy="398" rx="100" ry="32" fill="#EEF4FF" stroke="#1565C0" stroke-width="2"/>
+<text x="500" y="390" text-anchor="middle" font-size="9" font-weight="700" fill="#1565C0">P2.2</text>
+<text x="500" y="403" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">YAMNet Classification</text>
+<text x="500" y="416" text-anchor="middle" font-size="9" fill="#555">Sound type + confidence</text>
+
+<!-- P2.3 Compute dB + Severity -->
+<ellipse cx="760" cy="398" rx="110" ry="32" fill="#EEF4FF" stroke="#1565C0" stroke-width="2"/>
+<text x="760" y="390" text-anchor="middle" font-size="9" font-weight="700" fill="#1565C0">P2.3</text>
+<text x="760" y="403" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Compute dB + Severity</text>
+<text x="760" y="416" text-anchor="middle" font-size="9" fill="#555">WHO threshold check</text>
+
+<!-- P2.4 Generate AI Report -->
+<ellipse cx="1030" cy="398" rx="100" ry="32" fill="#EEF4FF" stroke="#1565C0" stroke-width="2"/>
+<text x="1030" y="390" text-anchor="middle" font-size="9" font-weight="700" fill="#1565C0">P2.4</text>
+<text x="1030" y="403" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Generate AI Report</text>
+<text x="1030" y="416" text-anchor="middle" font-size="9" fill="#555">dB · type · severity · rec</text>
+
+<!-- D2 Noise Reports DB -->
+<line x1="200" y1="490" x2="1150" y2="490" stroke="#DAA520" stroke-width="1.8"/>
+<line x1="200" y1="504" x2="1150" y2="504" stroke="#DAA520" stroke-width="1.8"/>
+<text x="208" y="501" font-size="10" font-weight="700" fill="#7B5800">D2  Noise Reports DB</text>
+
+<!-- flows P2 -->
+<line x1="128" y1="398" x2="168" y2="398" stroke="#2E7D32" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="130" y="386" width="36" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="148" y="397" text-anchor="middle" font-size="9" fill="#1B5E20">Audio</text>
+
+<line x1="350" y1="398" x2="398" y2="398" stroke="#1565C0" stroke-width="1.5" marker-end="url(#au)"/>
+<rect x="352" y="386" width="44" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="374" y="397" text-anchor="middle" font-size="9" fill="#0D47A1">Audio file</text>
+
+<line x1="600" y1="398" x2="648" y2="398" stroke="#1565C0" stroke-width="1.5" marker-end="url(#au)"/>
+<rect x="602" y="386" width="44" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="624" y="397" text-anchor="middle" font-size="9" fill="#0D47A1">Sound type</text>
+
+<line x1="870" y1="398" x2="928" y2="398" stroke="#1565C0" stroke-width="1.5" marker-end="url(#au)"/>
+<rect x="872" y="386" width="54" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="899" y="397" text-anchor="middle" font-size="9" fill="#0D47A1">dB + severity</text>
+
+<!-- P2.4 → D2 -->
+<line x1="1030" y1="430" x2="1030" y2="488" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="1036" y="452" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="1064" y="463" text-anchor="middle" font-size="9" fill="#7B5800">Save Result</text>
+
+<!-- ─────────────────────────────────────────────────
+     P3 EXPANSION: Report Management
+     y: 555 – 775
+───────────────────────────────────────────────── -->
+<rect x="10" y="550" width="1280" height="240" rx="6" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.5" stroke-dasharray="6,3"/>
+<text x="22" y="569" font-size="12" font-weight="800" fill="#8B4513">P3 — Report Management</text>
+
+<!-- External: User -->
+<rect x="28" y="625" width="90" height="36" rx="2" fill="#FFF3E0" stroke="#8B4513" stroke-width="1.8"/>
+<line x1="35" y1="625" x2="35" y2="661" stroke="#8B4513" stroke-width="1.8"/>
+<text x="73" y="647" text-anchor="middle" font-size="11" font-weight="700" fill="#5D1A00">User</text>
+
+<!-- P3.1 Submit Report -->
+<ellipse cx="260" cy="643" rx="90" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="260" y="638" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P3.1</text>
+<text x="260" y="651" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Submit Report</text>
+
+<!-- P3.2 Attach Media (Cloudinary) -->
+<ellipse cx="500" cy="643" rx="105" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="500" y="635" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P3.2</text>
+<text x="500" y="648" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Attach Media</text>
+<text x="500" y="661" text-anchor="middle" font-size="9" fill="#555">Upload to Cloudinary</text>
+
+<!-- P3.3 Track Report Status -->
+<ellipse cx="760" cy="643" rx="105" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="760" y="635" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P3.3</text>
+<text x="760" y="648" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Track Report Status</text>
+<text x="760" y="661" text-anchor="middle" font-size="9" fill="#555">pending→resolved</text>
+
+<!-- P3.4 Health Exposure Calc -->
+<ellipse cx="1030" cy="643" rx="105" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="1030" y="635" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P3.4</text>
+<text x="1030" y="648" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Health Exposure Calc</text>
+<text x="1030" y="661" text-anchor="middle" font-size="9" fill="#555">WHO dB limits</text>
+
+<!-- D2 Noise Reports DB -->
+<line x1="200" y1="735" x2="1150" y2="735" stroke="#DAA520" stroke-width="1.8"/>
+<line x1="200" y1="749" x2="1150" y2="749" stroke="#DAA520" stroke-width="1.8"/>
+<text x="208" y="746" font-size="10" font-weight="700" fill="#7B5800">D2  Noise Reports DB</text>
+
+<!-- flows P3 -->
+<line x1="118" y1="643" x2="168" y2="643" stroke="#8B4513" stroke-width="1.5" marker-end="url(#ab)"/>
+<rect x="120" y="631" width="46" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="143" y="642" text-anchor="middle" font-size="9" fill="#5D1A00">Report data</text>
+
+<line x1="350" y1="643" x2="393" y2="643" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="352" y="631" width="39" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="371" y="642" text-anchor="middle" font-size="9" fill="#333">Report</text>
+
+<line x1="605" y1="643" x2="653" y2="643" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="607" y="631" width="44" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="629" y="642" text-anchor="middle" font-size="9" fill="#333">Media URL</text>
+
+<line x1="865" y1="643" x2="923" y2="643" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="867" y="631" width="54" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="894" y="642" text-anchor="middle" font-size="9" fill="#333">Report + dB</text>
+
+<!-- P3.1 ↔ D2 -->
+<line x1="260" y1="675" x2="260" y2="733" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="272" y1="733" x2="272" y2="675" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="276" y="697" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="304" y="708" text-anchor="middle" font-size="9" fill="#7B5800">Save/Fetch</text>
+
+<!-- P3.3 ↔ D2 -->
+<line x1="760" y1="675" x2="760" y2="733" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="772" y1="733" x2="772" y2="675" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="776" y="697" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="804" y="708" text-anchor="middle" font-size="9" fill="#7B5800">Update status</text>
+
+<!-- ─────────────────────────────────────────────────
+     P4 EXPANSION: Community & Chat
+     y: 800 – 1020
+───────────────────────────────────────────────── -->
+<rect x="10" y="795" width="1280" height="240" rx="6" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.5" stroke-dasharray="6,3"/>
+<text x="22" y="814" font-size="12" font-weight="800" fill="#8B4513">P4 — Community &amp; Chat</text>
+
+<!-- External: User -->
+<rect x="28" y="870" width="90" height="36" rx="2" fill="#FFF3E0" stroke="#8B4513" stroke-width="1.8"/>
+<line x1="35" y1="870" x2="35" y2="906" stroke="#8B4513" stroke-width="1.8"/>
+<text x="73" y="892" text-anchor="middle" font-size="11" font-weight="700" fill="#5D1A00">User</text>
+
+<!-- P4.1 Create Forum Post -->
+<ellipse cx="240" cy="888" rx="90" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="240" y="883" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P4.1</text>
+<text x="240" y="896" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Create Forum Post</text>
+
+<!-- P4.2 Filter Bad Words -->
+<ellipse cx="460" cy="888" rx="90" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="460" y="880" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P4.2</text>
+<text x="460" y="893" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Filter Bad Words</text>
+<text x="460" y="906" text-anchor="middle" font-size="9" fill="#555">bad-words + Filipino list</text>
+
+<!-- P4.3 Like / Comment -->
+<ellipse cx="680" cy="888" rx="90" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="680" y="883" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P4.3</text>
+<text x="680" y="896" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Like / Comment</text>
+
+<!-- P4.4 Decibel AI Chat -->
+<ellipse cx="900" cy="888" rx="95" ry="32" fill="#EEF4FF" stroke="#1565C0" stroke-width="2"/>
+<text x="900" y="880" text-anchor="middle" font-size="9" font-weight="700" fill="#1565C0">P4.4</text>
+<text x="900" y="893" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Decibel AI Chat</text>
+<text x="900" y="906" text-anchor="middle" font-size="9" fill="#555">Gemini / Groq / OpenRouter</text>
+
+<!-- P4.5 Send Forum Notification -->
+<ellipse cx="1130" cy="888" rx="105" ry="32" fill="#FFF9F0" stroke="#8B4513" stroke-width="2"/>
+<text x="1130" y="880" text-anchor="middle" font-size="9" font-weight="700" fill="#8B4513">P4.5</text>
+<text x="1130" y="893" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Send Forum Notif</text>
+<text x="1130" y="906" text-anchor="middle" font-size="9" fill="#555">like · comment · removed</text>
+
+<!-- D3 Forum/Chat/Notif DB -->
+<line x1="160" y1="980" x2="1240" y2="980" stroke="#DAA520" stroke-width="1.8"/>
+<line x1="160" y1="994" x2="1240" y2="994" stroke="#DAA520" stroke-width="1.8"/>
+<text x="168" y="991" font-size="10" font-weight="700" fill="#7B5800">D3  Forum Posts DB &nbsp;&nbsp;&nbsp;&nbsp; D4  Chat History DB &nbsp;&nbsp;&nbsp;&nbsp; D5  Forum Notifications DB</text>
+
+<!-- flows P4 -->
+<line x1="118" y1="888" x2="148" y2="888" stroke="#8B4513" stroke-width="1.5" marker-end="url(#ab)"/>
+<rect x="120" y="876" width="26" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="133" y="887" text-anchor="middle" font-size="9" fill="#5D1A00">Post</text>
+
+<line x1="330" y1="888" x2="368" y2="888" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="332" y="876" width="34" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="349" y="887" text-anchor="middle" font-size="9" fill="#333">Raw text</text>
+
+<line x1="550" y1="888" x2="588" y2="888" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="552" y="876" width="34" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="569" y="887" text-anchor="middle" font-size="9" fill="#333">Clean post</text>
+
+<line x1="770" y1="888" x2="803" y2="888" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="772" y="876" width="29" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="786" y="887" text-anchor="middle" font-size="9" fill="#333">Activity</text>
+
+<line x1="995" y1="888" x2="1023" y2="888" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="997" y="876" width="24" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="1009" y="887" text-anchor="middle" font-size="9" fill="#333">Event</text>
+
+<!-- P4.1 → D3 -->
+<line x1="240" y1="920" x2="240" y2="978" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="252" y1="978" x2="252" y2="920" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="256" y="942" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="284" y="953" text-anchor="middle" font-size="9" fill="#7B5800">Save/Fetch</text>
+
+<!-- P4.4 → D4 -->
+<line x1="900" y1="920" x2="900" y2="978" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="912" y1="978" x2="912" y2="920" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="916" y="942" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="944" y="953" text-anchor="middle" font-size="9" fill="#7B5800">Save/Read</text>
+
+<!-- P4.5 → D5 -->
+<line x1="1130" y1="920" x2="1130" y2="978" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="1142" y1="978" x2="1142" y2="920" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="1146" y="942" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="1174" y="953" text-anchor="middle" font-size="9" fill="#7B5800">Save/Fetch</text>
+
+<!-- ─────────────────────────────────────────────────
+     P5 EXPANSION: Admin Dashboard
+     y: 1045 – 1265
+───────────────────────────────────────────────── -->
+<rect x="10" y="1040" width="1280" height="240" rx="6" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.5" stroke-dasharray="6,3"/>
+<text x="22" y="1059" font-size="12" font-weight="800" fill="#C0392B">P5 — Admin Dashboard</text>
+
+<!-- External: Admin -->
+<rect x="28" y="1115" width="100" height="36" rx="2" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.8"/>
+<line x1="35" y1="1115" x2="35" y2="1151" stroke="#C0392B" stroke-width="1.8"/>
+<text x="78" y="1137" text-anchor="middle" font-size="11" font-weight="700" fill="#C0392B">Admin</text>
+
+<!-- P5.1 View Reports -->
+<ellipse cx="260" cy="1133" rx="90" ry="32" fill="#FFF0F0" stroke="#C0392B" stroke-width="2"/>
+<text x="260" y="1128" text-anchor="middle" font-size="9" font-weight="700" fill="#C0392B">P5.1</text>
+<text x="260" y="1141" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">View Reports</text>
+
+<!-- P5.2 Update Report Status -->
+<ellipse cx="490" cy="1133" rx="105" ry="32" fill="#FFF0F0" stroke="#C0392B" stroke-width="2"/>
+<text x="490" y="1125" text-anchor="middle" font-size="9" font-weight="700" fill="#C0392B">P5.2</text>
+<text x="490" y="1138" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Update Report Status</text>
+<text x="490" y="1151" text-anchor="middle" font-size="9" fill="#555">pending→resolved</text>
+
+<!-- P5.3 View Analytics -->
+<ellipse cx="730" cy="1133" rx="100" ry="32" fill="#FFF0F0" stroke="#C0392B" stroke-width="2"/>
+<text x="730" y="1125" text-anchor="middle" font-size="9" font-weight="700" fill="#C0392B">P5.3</text>
+<text x="730" y="1138" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">View Analytics</text>
+<text x="730" y="1151" text-anchor="middle" font-size="9" fill="#555">Charts · Heatmap · Export</text>
+
+<!-- P5.4 Moderate Forum -->
+<ellipse cx="970" cy="1133" rx="100" ry="32" fill="#FFF0F0" stroke="#C0392B" stroke-width="2"/>
+<text x="970" y="1125" text-anchor="middle" font-size="9" font-weight="700" fill="#C0392B">P5.4</text>
+<text x="970" y="1138" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Moderate Forum</text>
+<text x="970" y="1151" text-anchor="middle" font-size="9" fill="#555">Delete post + reason</text>
+
+<!-- P5.5 Manage Users -->
+<ellipse cx="1190" cy="1133" rx="90" ry="32" fill="#FFF0F0" stroke="#C0392B" stroke-width="2"/>
+<text x="1190" y="1128" text-anchor="middle" font-size="9" font-weight="700" fill="#C0392B">P5.5</text>
+<text x="1190" y="1141" text-anchor="middle" font-size="11" font-weight="600" fill="#3E2C23">Manage Users</text>
+
+<!-- D1 D2 D3 -->
+<line x1="160" y1="1225" x2="1260" y2="1225" stroke="#DAA520" stroke-width="1.8"/>
+<line x1="160" y1="1239" x2="1260" y2="1239" stroke="#DAA520" stroke-width="1.8"/>
+<text x="168" y="1236" font-size="10" font-weight="700" fill="#7B5800">D1  Users DB &nbsp;&nbsp;&nbsp;&nbsp; D2  Noise Reports DB &nbsp;&nbsp;&nbsp;&nbsp; D3  Forum Posts DB</text>
+
+<!-- flows P5 -->
+<line x1="128" y1="1133" x2="168" y2="1133" stroke="#C0392B" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="130" y="1121" width="36" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="148" y="1132" text-anchor="middle" font-size="9" fill="#C0392B">Actions</text>
+
+<line x1="350" y1="1133" x2="383" y2="1133" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="595" y1="1133" x2="628" y2="1133" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="830" y1="1133" x2="868" y2="1133" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="1070" y1="1133" x2="1098" y2="1133" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+<!-- P5.1 ↔ D2 -->
+<line x1="260" y1="1165" x2="260" y2="1223" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="272" y1="1223" x2="272" y2="1165" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="276" y="1187" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="304" y="1198" text-anchor="middle" font-size="9" fill="#7B5800">Read reports</text>
+
+<!-- P5.4 ↔ D3 -->
+<line x1="970" y1="1165" x2="970" y2="1223" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="982" y1="1223" x2="982" y2="1165" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="986" y="1187" width="56" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="1014" y="1198" text-anchor="middle" font-size="9" fill="#7B5800">Delete post</text>
+
+<!-- P5.5 ↔ D1 -->
+<line x1="1190" y1="1165" x2="1190" y2="1223" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<line x1="1202" y1="1223" x2="1202" y2="1165" stroke="#DAA520" stroke-width="1.5" marker-end="url(#ad)"/>
+<rect x="1206" y="1187" width="46" height="13" rx="2" fill="white" opacity="0.9"/>
+<text x="1229" y="1198" text-anchor="middle" font-size="9" fill="#7B5800">Read/Write</text>
+
+<!-- ═══ LEGEND ═══ -->
+<rect x="10" y="1290" width="1280" height="90" rx="8" fill="#F5F0E8" stroke="#E8DDD0" stroke-width="1"/>
+<text x="650" y="1312" text-anchor="middle" font-size="12" font-weight="700" fill="#5D1A00">LEGEND</text>
+
+<rect x="30" y="1322" width="70" height="28" rx="2" fill="#FFF3E0" stroke="#8B4513" stroke-width="1.5"/>
+<line x1="36" y1="1322" x2="36" y2="1350" stroke="#8B4513" stroke-width="1.5"/>
+<text x="65" y="1340" text-anchor="middle" font-size="10" fill="#5D1A00">External Entity</text>
+
+<ellipse cx="200" cy="1336" rx="55" ry="18" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.5"/>
+<text x="200" y="1340" text-anchor="middle" font-size="10" fill="#5D1A00">Process (oval)</text>
+
+<line x1="310" y1="1328" x2="420" y2="1328" stroke="#DAA520" stroke-width="2"/>
+<line x1="310" y1="1344" x2="420" y2="1344" stroke="#DAA520" stroke-width="2"/>
+<text x="365" y="1340" text-anchor="middle" font-size="10" fill="#7B5800">D#  Data Store</text>
+
+<line x1="460" y1="1336" x2="510" y2="1336" stroke="#8B4513" stroke-width="2" marker-end="url(#ab)"/>
+<text x="580" y="1340" font-size="10" fill="#5D1A00">User / Admin flow</text>
+
+<line x1="680" y1="1336" x2="730" y2="1336" stroke="#1565C0" stroke-width="2" marker-end="url(#au)"/>
+<text x="800" y="1340" font-size="10" fill="#0D47A1">AI / System flow</text>
+
+<line x1="460" y1="1356" x2="510" y2="1356" stroke="#2E7D32" stroke-width="2" marker-end="url(#ag)"/>
+<text x="580" y="1360" font-size="10" fill="#1B5E20">Raspberry Pi flow</text>
+
+<line x1="680" y1="1356" x2="730" y2="1356" stroke="#DAA520" stroke-width="2" marker-end="url(#ad)"/>
+<text x="800" y="1360" font-size="10" fill="#7B5800">Database flow (bidirectional = two arrows)</text>
+
+<line x1="900" y1="1336" x2="950" y2="1336" stroke="#C0392B" stroke-width="2" marker-end="url(#ar)"/>
+<text x="1020" y="1340" font-size="10" fill="#C0392B">Admin flow</text>
+
+<!-- section color key -->
+<rect x="30" y="1368" width="12" height="12" fill="#FFF9F0" stroke="#8B4513" stroke-width="1.5"/>
+<text x="48" y="1379" font-size="10" fill="#8B4513">P1 Auth &amp; P3 Reports &amp; P4 Community</text>
+<rect x="330" y="1368" width="12" height="12" fill="#EEF4FF" stroke="#1565C0" stroke-width="1.5"/>
+<text x="348" y="1379" font-size="10" fill="#1565C0">P2 AI/ML Analysis</text>
+<rect x="530" y="1368" width="12" height="12" fill="#FFF0F0" stroke="#C0392B" stroke-width="1.5"/>
+<text x="548" y="1379" font-size="10" fill="#C0392B">P5 Admin Dashboard</text>
+
+</svg>
+</div>
+</body>
+</html>
