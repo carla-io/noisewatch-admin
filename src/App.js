@@ -11,6 +11,7 @@ import Profile from './Admin/Profile';
 import Notification from './Admin/Notification';
 import Export from './Admin/Export';
 import ForumModeration from './Admin/ForumModeration';
+import Heatmap from './Admin/Heatmap';
 import ProtectedRoute from './ProtectedRoute';
 import './App.css';
 
@@ -111,6 +112,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <ForumModeration />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/heatmap"
+            element={
+              <ProtectedRoute>
+                <Heatmap />
               </ProtectedRoute>
             }
           />

@@ -225,7 +225,7 @@ const CustomDrawer = ({ onClose, isOpen = true }) => {
 
   // Admin bottom items
   const adminBottomItems = [
-    { id: '7', title: 'Heatmaps', icon: 'map', route: '/admin/dashboard' },
+    { id: '8', title: 'Heatmaps', icon: 'map', route: '/admin/heatmap' },
   ];
 
   const fetchProfile = async () => {

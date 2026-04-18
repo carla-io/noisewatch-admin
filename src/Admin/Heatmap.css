@@ -1,0 +1,92 @@
+/* ── Layout ──────────────────────────────────────────────────────────────── */
+.hm-root  { display: flex; min-height: 100vh; background: #F5F0E8; font-family: 'Segoe UI', sans-serif; }
+.hm-main  {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: 260px;
+  height: 100vh;
+  overflow: hidden;
+  transition: margin-left 0.32s ease;
+}
+/* When drawer is toggled closed via hamburger, collapse the margin */
+.hm-main.drawer-closed { margin-left: 0; }
+.hm-main.drawer-open   { margin-left: 260px; }
+
+/* Drawer overlay */
+.hm-drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 999; }
+.hm-drawer-overlay.visible { display: block; }
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+.hm-header { display: flex; align-items: center; gap: 14px; padding: 16px 24px; background: linear-gradient(135deg, #3E2C23, #8B4513); color: white; flex-shrink: 0; }
+.hm-menu-btn { background: none; border: none; color: #DAA520; font-size: 24px; cursor: pointer; padding: 4px 8px; }
+.hm-title    { font-size: 20px; font-weight: 800; margin: 0; }
+.hm-subtitle { font-size: 12px; color: rgba(255,255,255,0.7); margin: 3px 0 0; }
+.hm-refresh-btn { background: rgba(255,255,255,0.15); border: none; border-radius: 8px; color: white; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.hm-refresh-btn:hover { background: rgba(255,255,255,0.25); }
+
+/* ── Stats bar ───────────────────────────────────────────────────────────── */
+.hm-stats { display: flex; gap: 10px; padding: 12px 24px; background: white; border-bottom: 1px solid #E8DDD0; flex-shrink: 0; flex-wrap: wrap; }
+.hm-stat-card  { flex: 1; min-width: 80px; background: #FAFAFA; border-radius: 10px; padding: 10px 14px; border-top: 3px solid #8B4513; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hm-stat-value { font-size: 22px; font-weight: 900; }
+.hm-stat-label { font-size: 11px; color: #A89070; font-weight: 600; text-transform: uppercase; }
+
+/* ── Error ───────────────────────────────────────────────────────────────── */
+.hm-error { display: flex; align-items: center; gap: 8px; background: #FFF3E0; border: 1.5px solid #FFB74D; border-radius: 10px; padding: 12px 16px; margin: 12px 24px; font-size: 13px; color: #E65100; flex-shrink: 0; }
+.hm-retry-btn { margin-left: auto; background: #8B4513; color: white; border: none; border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+/* ── Map wrapper ─────────────────────────────────────────────────────────── */
+.hm-map-wrap { flex: 1; position: relative; overflow: hidden; }
+.hm-map      { width: 100%; height: 100%; }
+
+/* Loading overlay */
+.hm-map-loading { position: absolute; inset: 0; background: rgba(245,240,232,0.85); z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 14px; color: #8B4513; font-weight: 600; }
+.hm-spinner { width: 40px; height: 40px; border: 4px solid #E8DDD0; border-top-color: #8B4513; border-radius: 50%; animation: hm-spin 0.8s linear infinite; }
+@keyframes hm-spin { to { transform: rotate(360deg); } }
+
+/* ── Legend ──────────────────────────────────────────────────────────────── */
+.hm-legend { position: absolute; top: 16px; right: 16px; z-index: 400; background: rgba(255,255,255,0.96); border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.15); min-width: 160px; }
+.hm-legend-title { font-size: 13px; font-weight: 800; color: #8B4513; margin-bottom: 8px; }
+.hm-legend-item  { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hm-legend-dot   { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(0,0,0,0.1); }
+.hm-legend-label { font-size: 12px; font-weight: 700; color: #3E2C23; }
+.hm-legend-desc  { font-size: 11px; color: #A89070; }
+
+/* ── FABs ────────────────────────────────────────────────────────────────── */
+.hm-fabs { position: absolute; bottom: 24px; right: 16px; z-index: 400; display: flex; flex-direction: column; gap: 10px; }
+.hm-fab  { width: 48px; height: 48px; border-radius: 50%; background: #DAA520; border: none; color: #3E2C23; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.25); }
+.hm-fab:hover { background: #c8941a; }
+
+/* ── Custom pin marker ───────────────────────────────────────────────────── */
+.hm-pin { display: flex; flex-direction: column; align-items: center; }
+.hm-pin-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+.hm-pin-circle span { color: white; font-size: 13px; font-weight: 900; font-family: 'Segoe UI', sans-serif; }
+.hm-pin-tip { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid; margin-top: -1px; }
+
+/* ── Popup ───────────────────────────────────────────────────────────────── */
+.hm-popup { min-width: 180px; font-family: 'Segoe UI', sans-serif; }
+.hm-popup-title { font-size: 14px; font-weight: 800; color: #3E2C23; margin-bottom: 4px; }
+.hm-popup-count { font-size: 13px; font-weight: 700; color: #8B4513; margin-bottom: 6px; }
+.hm-popup-body  { font-size: 12px; color: #555; line-height: 1.5; margin-bottom: 8px; }
+.hm-popup-levels { display: flex; flex-wrap: wrap; gap: 4px; }
+.hm-chip { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.hm-chip.critical { background: #FFEBEE; color: #B71C1C; }
+.hm-chip.red      { background: #FFEBEE; color: #D32F2F; }
+.hm-chip.yellow   { background: #FFF8E1; color: #E65100; }
+.hm-chip.green    { background: #E8F5E9; color: #2E7D32; }
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .hm-main { margin-left: 0; }
+  .hm-stats { padding: 10px 14px; gap: 6px; }
+  .hm-stat-card { min-width: 60px; padding: 8px 10px; }
+  .hm-stat-value { font-size: 18px; }
+}
+
+/* ── Popup address section ───────────────────────────────────────────────── */
+.hm-popup-location { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.hm-popup-location-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.hm-popup-street { font-size: 14px; font-weight: 800; color: #3E2C23; line-height: 1.3; }
+.hm-popup-area   { font-size: 11px; color: #8B7355; margin-top: 2px; line-height: 1.4; }
+.hm-popup-divider { height: 1px; background: #E8DDD0; margin: 8px 0; }
+.hm-popup-loading { font-size: 12px; color: #A89070; font-style: italic; }
