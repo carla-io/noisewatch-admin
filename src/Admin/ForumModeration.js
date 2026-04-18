@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import './ForumModeration.css';
 import CustomDrawer from './CustomDrawer';
 import API_BASE_URL from '../utils/api';
@@ -87,6 +87,152 @@ const DeleteReasonModal = ({ visible, onConfirm, onCancel, target }) => {
   );
 };
 
+// ── Admin Create Post Modal ───────────────────────────────────────────────────
+const AdminCreatePostModal = ({ visible, onClose, onPosted, token }) => {
+  const [text, setText]       = useState('');
+  const [mediaFile, setMediaFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const fileRef = useRef();
+
+  const handleFile = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    setMediaFile(f);
+    setPreview({ url: URL.createObjectURL(f), type: f.type.startsWith('video/') ? 'video' : 'image' });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!text.trim() && !mediaFile) return alert('Add text or media.');
+    setLoading(true);
+    try {
+      const form = new FormData();
+      if (text.trim()) form.append('text', text.trim());
+      if (mediaFile) form.append('media', mediaFile);
+      const res = await fetch(`${API_BASE_URL}/forum/admin/posts`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || 'Failed to post.'); return; }
+      onPosted(data.post);
+      setText(''); setMediaFile(null); setPreview(null);
+      onClose();
+    } catch { alert('Network error.'); }
+    finally { setLoading(false); }
+  };
+
+  if (!visible) return null;
+  return (
+    <div className="fm-modal-overlay" onClick={onClose}>
+      <div className="fm-modal fm-create-modal" onClick={e => e.stopPropagation()}>
+        <div className="fm-modal-header">
+          <span className="material-icons fm-modal-icon">edit_note</span>
+          <div>
+            <h3 className="fm-modal-title">Post as Admin</h3>
+            <p className="fm-modal-sub">Your post will appear in the community forum with an Admin badge.</p>
+          </div>
+        </div>
+        <form onSubmit={handleSubmit} style={{ padding: '18px 20px' }}>
+          <textarea
+            className="fm-create-textarea"
+            placeholder="Share an announcement or community update..."
+            value={text}
+            onChange={e => setText(e.target.value)}
+            maxLength={1000}
+            rows={4}
+          />
+          {preview && (
+            <div className="fm-create-preview">
+              {preview.type === 'image'
+                ? <img src={preview.url} alt="preview" className="fm-create-preview-img" />
+                : <video src={preview.url} controls className="fm-create-preview-img" />
+              }
+              <button type="button" className="fm-create-remove-media" onClick={() => { setMediaFile(null); setPreview(null); }}>
+                <span className="material-icons" style={{ fontSize: 18 }}>close</span>
+              </button>
+            </div>
+          )}
+          <div className="fm-create-actions">
+            <button type="button" className="fm-create-media-btn" onClick={() => fileRef.current.click()}>
+              <span className="material-icons" style={{ fontSize: 16, marginRight: 4 }}>attach_file</span>
+              Attach Media
+            </button>
+            <input ref={fileRef} type="file" accept="image/*,video/*" style={{ display: 'none' }} onChange={handleFile} />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="fm-modal-cancel" onClick={onClose}>Cancel</button>
+              <button type="submit" className="fm-modal-confirm fm-post-btn" disabled={loading || (!text.trim() && !mediaFile)}>
+                {loading ? 'Posting...' : 'Post'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// ── Admin Reply Modal ─────────────────────────────────────────────────────────
+const AdminReplyModal = ({ visible, post, onClose, onCommented, token }) => {
+  const [text, setText] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/forum/admin/posts/${post._id}/comments`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || 'Failed to comment.'); return; }
+      onCommented(post._id, data.comments);
+      setText('');
+      onClose();
+    } catch { alert('Network error.'); }
+    finally { setLoading(false); }
+  };
+
+  if (!visible) return null;
+  return (
+    <div className="fm-modal-overlay" onClick={onClose}>
+      <div className="fm-modal fm-create-modal" onClick={e => e.stopPropagation()}>
+        <div className="fm-modal-header">
+          <span className="material-icons fm-modal-icon">reply</span>
+          <div>
+            <h3 className="fm-modal-title">Reply as Admin</h3>
+            <p className="fm-modal-sub">Your reply will be labeled as an Admin comment.</p>
+          </div>
+        </div>
+        <form onSubmit={handleSubmit} style={{ padding: '18px 20px' }}>
+          <textarea
+            className="fm-create-textarea"
+            placeholder="Write your admin reply..."
+            value={text}
+            onChange={e => setText(e.target.value)}
+            maxLength={500}
+            rows={3}
+          />
+          <div className="fm-create-actions">
+            <div />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="fm-modal-cancel" onClick={onClose}>Cancel</button>
+              <button type="submit" className="fm-modal-confirm fm-post-btn" disabled={loading || !text.trim()}>
+                {loading ? 'Sending...' : 'Reply'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 const ForumModeration = () => {
   const [drawerVisible, setDrawerVisible]   = useState(false);
   const [posts, setPosts]                   = useState([]);
@@ -98,6 +244,8 @@ const ForumModeration = () => {
   const [stats, setStats]                   = useState(null);
   const [expandedPost, setExpandedPost]     = useState(null);
   const [deleteModal, setDeleteModal]       = useState({ visible: false, postId: null, commentId: null });
+  const [createVisible, setCreateVisible]   = useState(false);
+  const [replyPost, setReplyPost]           = useState(null);
 
   const token = localStorage.getItem('userToken');
 
@@ -187,6 +335,22 @@ const ForumModeration = () => {
     else           await deletePost(postId, reason);
   };
 
+  const handlePosted = (newPost) => {
+    setPosts(prev => [{ ...newPost, likeCount: 0, commentCount: 0 }, ...prev]);
+    setTotal(prev => prev + 1);
+    fetchStats();
+  };
+
+  const handleCommented = (postId, comments) => {
+    setPosts(prev => prev.map(p =>
+      p._id === postId ? { ...p, comments, commentCount: comments.length } : p
+    ));
+    if (expandedPost?._id === postId) {
+      setExpandedPost(prev => ({ ...prev, comments }));
+    }
+    fetchStats();
+  };
+
   const timeAgo = (ts) => {
     const d = new Date(ts), now = new Date();
     const dm = Math.floor((now - d) / 60000), dh = Math.floor(dm / 60), dd = Math.floor(dh / 24);
@@ -210,10 +374,14 @@ const ForumModeration = () => {
         {/* Header */}
         <div className="fm-header">
           <button className="fm-menu-btn" onClick={() => setDrawerVisible(true)}>☰</button>
-          <div>
+          <div style={{ flex: 1 }}>
             <h1 className="fm-title">Community Forum Moderation</h1>
             <p className="fm-subtitle">Review and moderate user posts</p>
           </div>
+          <button className="fm-create-post-btn" onClick={() => setCreateVisible(true)}>
+            <span className="material-icons" style={{ fontSize: 18, marginRight: 6, verticalAlign: 'middle' }}>add_circle_outline</span>
+            Create Post
+          </button>
         </div>
 
         {/* Stats */}
@@ -313,14 +481,21 @@ const ForumModeration = () => {
                   {/* Comments (expanded) */}
                   {expandedPost?._id === post._id && (
                     <div className="fm-comments">
-                      <h4 className="fm-comments-title">Comments ({expandedPost.comments?.length || 0})</h4>
+                      <div className="fm-comments-header">
+                        <h4 className="fm-comments-title">Comments ({expandedPost.comments?.length || 0})</h4>
+                        <button className="fm-reply-btn" onClick={() => setReplyPost(post)}>
+                          <span className="material-icons" style={{ fontSize: 14, marginRight: 4, verticalAlign: 'middle' }}>reply</span>
+                          Reply as Admin
+                        </button>
+                      </div>
                       {(!expandedPost.comments || expandedPost.comments.length === 0) ? (
                         <p className="fm-no-comments">No comments yet.</p>
                       ) : (
                         expandedPost.comments.map(c => (
-                          <div key={c._id} className="fm-comment">
+                          <div key={c._id} className={`fm-comment${c.isAdmin ? ' fm-comment-admin' : ''}`}>
                             <div className="fm-comment-author">
                               <strong>{c.userId?.username || 'User'}</strong>
+                              {c.isAdmin && <span className="fm-admin-badge">Admin</span>}
                               <span className="fm-time">{timeAgo(c.createdAt)}</span>
                             </div>
                             <p className="fm-comment-text">{c.text}</p>
@@ -359,6 +534,23 @@ const ForumModeration = () => {
         target={deleteModal.commentId ? 'comment' : 'post'}
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteModal({ visible: false, postId: null, commentId: null })}
+      />
+
+      {/* Admin create post modal */}
+      <AdminCreatePostModal
+        visible={createVisible}
+        onClose={() => setCreateVisible(false)}
+        onPosted={handlePosted}
+        token={token}
+      />
+
+      {/* Admin reply modal */}
+      <AdminReplyModal
+        visible={!!replyPost}
+        post={replyPost}
+        onClose={() => setReplyPost(null)}
+        onCommented={handleCommented}
+        token={token}
       />
     </div>
   );

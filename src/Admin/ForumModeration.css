@@ -94,3 +94,26 @@
 .fm-tombstone-icon { font-size: 28px; color: #F44336; flex-shrink: 0; }
 .fm-tombstone-title { font-size: 13px; font-weight: 700; color: #F44336; }
 .fm-tombstone-reason { font-size: 12px; color: #8B7355; margin-top: 3px; }
+
+/* ── Admin Create Post / Reply ───────────────────────────────────────────── */
+.fm-create-post-btn { display: flex; align-items: center; background: #DAA520; color: #3E2C23; border: none; border-radius: 10px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.fm-create-post-btn:hover { background: #c8941a; }
+
+.fm-create-modal { max-width: 520px; }
+.fm-create-textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #E8DDD0; border-radius: 10px; font-size: 14px; resize: vertical; outline: none; font-family: inherit; color: #333; box-sizing: border-box; }
+.fm-create-textarea:focus { border-color: #8B4513; }
+.fm-create-preview { position: relative; margin-top: 10px; }
+.fm-create-preview-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; }
+.fm-create-remove-media { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.55); border: none; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; }
+.fm-create-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.fm-create-media-btn { display: flex; align-items: center; background: #F5F0E8; color: #8B4513; border: 1.5px solid #E8DDD0; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fm-create-media-btn:hover { background: #EDE5D8; }
+.fm-post-btn { background: #8B4513 !important; }
+.fm-post-btn:not(:disabled):hover { background: #6d3410 !important; }
+
+.fm-comments-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.fm-reply-btn { display: flex; align-items: center; background: #EEF7FF; color: #1976D2; border: none; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.fm-reply-btn:hover { background: #DDEEFF; }
+
+.fm-comment-admin { background: #FFF8E1; border-left: 3px solid #DAA520; }
+.fm-admin-badge { background: #DAA520; color: #3E2C23; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 10px; margin-left: 4px; }
