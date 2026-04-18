@@ -88,7 +88,7 @@ const DeleteReasonModal = ({ visible, onConfirm, onCancel, target }) => {
 };
 
 // ── Admin Create Post Modal ───────────────────────────────────────────────────
-const AdminCreatePostModal = ({ visible, onClose, onPosted, token }) => {
+const AdminCreatePostModal = ({ visible, onClose, onPosted }) => {
   const [text, setText]       = useState('');
   const [mediaFile, setMediaFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -105,6 +105,7 @@ const AdminCreatePostModal = ({ visible, onClose, onPosted, token }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!text.trim() && !mediaFile) return alert('Add text or media.');
+    const token = localStorage.getItem('userToken');
     setLoading(true);
     try {
       const form = new FormData();
@@ -175,13 +176,14 @@ const AdminCreatePostModal = ({ visible, onClose, onPosted, token }) => {
 };
 
 // ── Admin Reply Modal ─────────────────────────────────────────────────────────
-const AdminReplyModal = ({ visible, post, onClose, onCommented, token }) => {
+const AdminReplyModal = ({ visible, post, onClose, onCommented }) => {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!text.trim()) return;
+    const token = localStorage.getItem('userToken');
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE_URL}/forum/admin/posts/${post._id}/comments`, {
@@ -246,10 +248,18 @@ const ForumModeration = () => {
   const [deleteModal, setDeleteModal]       = useState({ visible: false, postId: null, commentId: null });
   const [createVisible, setCreateVisible]   = useState(false);
   const [replyPost, setReplyPost]           = useState(null);
+  const [replyComment, setReplyComment]     = useState(null); // { postId, commentId }
+  const [replyText, setReplyText]           = useState('');
+  const [replyLoading, setReplyLoading]     = useState(false);
+  const [fetchError, setFetchError]         = useState(null);
+  const [lightbox, setLightbox]             = useState(null); // image url
 
-  const token = localStorage.getItem('userToken');
+  // Always read token fresh so it's never stale
+  const getToken = () => localStorage.getItem('userToken');
 
   const fetchPosts = useCallback(async (p = 1, q = '') => {
+    const token = getToken();
+    setFetchError(null);
     try {
       setLoading(true);
       const res = await fetch(
@@ -257,17 +267,25 @@ const ForumModeration = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       const data = await res.json();
+      if (!res.ok) {
+        console.error('Forum admin posts error:', res.status, data);
+        setFetchError(`Error ${res.status}: ${data.error || data.message || 'Failed to load posts'}`);
+        return;
+      }
       if (data.success) {
         setPosts(data.posts);
         setTotalPages(data.pages);
         setTotal(data.total);
         setPage(p);
       }
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
-  }, [token]);
+    } catch (e) {
+      console.error('fetchPosts network error:', e);
+      setFetchError('Network error — could not reach the server.');
+    } finally { setLoading(false); }
+  }, []);
 
   const fetchStats = useCallback(async () => {
+    const token = getToken();
     try {
       const res = await fetch(`${API_BASE_URL}/forum/admin/stats`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -275,7 +293,7 @@ const ForumModeration = () => {
       const data = await res.json();
       if (data.success) setStats(data);
     } catch {}
-  }, [token]);
+  }, []);
 
   useEffect(() => { fetchPosts(1); fetchStats(); }, [fetchPosts, fetchStats]);
 
@@ -285,6 +303,7 @@ const ForumModeration = () => {
   };
 
   const deletePost = async (postId, reason) => {
+    const token = getToken();
     try {
       const res = await fetch(`${API_BASE_URL}/forum/admin/posts/${postId}`, {
         method: 'DELETE',
@@ -305,6 +324,7 @@ const ForumModeration = () => {
   };
 
   const deleteComment = async (postId, commentId) => {
+    const token = getToken();
     try {
       const res = await fetch(`${API_BASE_URL}/forum/admin/posts/${postId}/comments/${commentId}`, {
         method: 'DELETE',
@@ -349,6 +369,44 @@ const ForumModeration = () => {
       setExpandedPost(prev => ({ ...prev, comments }));
     }
     fetchStats();
+  };
+
+  const handleLikePost = async (postId) => {
+    const token = getToken();
+    try {
+      const res = await fetch(`${API_BASE_URL}/forum/posts/${postId}/like`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPosts(prev => prev.map(p =>
+          p._id === postId ? { ...p, likeCount: data.likeCount, likedByMe: data.likedByMe } : p
+        ));
+        if (expandedPost?._id === postId) {
+          setExpandedPost(prev => ({ ...prev, likeCount: data.likeCount, likedByMe: data.likedByMe }));
+        }
+      }
+    } catch {}
+  };
+
+  const handleReplyToComment = async (postId, commentId) => {
+    if (!replyText.trim()) return;
+    const token = getToken();
+    setReplyLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/forum/admin/posts/${postId}/comments/${commentId}/replies`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: replyText.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || 'Failed to reply.'); return; }
+      handleCommented(postId, data.comments);
+      setReplyText('');
+      setReplyComment(null);
+    } catch { alert('Network error.'); }
+    finally { setReplyLoading(false); }
   };
 
   const timeAgo = (ts) => {
@@ -419,6 +477,15 @@ const ForumModeration = () => {
 
         <p className="fm-count">{total} post{total !== 1 ? 's' : ''} found</p>
 
+        {/* Error state */}
+        {fetchError && (
+          <div className="fm-fetch-error">
+            <span className="material-icons" style={{ fontSize: 18, marginRight: 8, verticalAlign: 'middle' }}>error_outline</span>
+            {fetchError}
+            <button className="fm-retry-btn" onClick={() => fetchPosts(1, search)}>Retry</button>
+          </div>
+        )}
+
         {/* Posts table */}
         {loading ? (
           <div className="fm-loading">Loading posts...</div>
@@ -449,11 +516,21 @@ const ForumModeration = () => {
                       </div>
                       <div>
                         <span className="fm-username">{post.userId?.username || 'Unknown'}</span>
+                        {post.isAdminPost && <span className="fm-admin-badge" style={{marginLeft:6}}>Admin</span>}
                         <span className="fm-time">{timeAgo(post.createdAt)}</span>
                       </div>
                     </div>
                     <div className="fm-post-actions">
-                      <span className="fm-badge"><span className="material-icons" style={{fontSize:'13px',verticalAlign:'middle'}}>thumb_up_off_alt</span> {post.likeCount}</span>
+                      <button
+                        className={`fm-like-btn${post.likedByMe ? ' fm-liked' : ''}`}
+                        onClick={() => handleLikePost(post._id)}
+                        title={post.likedByMe ? 'Unlike' : 'Like'}
+                      >
+                        <span className="material-icons" style={{fontSize:'15px',verticalAlign:'middle',marginRight:'4px'}}>
+                          {post.likedByMe ? 'favorite' : 'favorite_border'}
+                        </span>
+                        {post.likeCount || 0}
+                      </button>
                       <span className="fm-badge"><span className="material-icons" style={{fontSize:'13px',verticalAlign:'middle'}}>chat_bubble_outline</span> {post.commentCount}</span>
                       <button
                         className="fm-expand-btn"
@@ -472,7 +549,13 @@ const ForumModeration = () => {
                   {/* Post content */}
                   {post.text && <p className="fm-post-text">{post.text}</p>}
                   {post.mediaUrl && post.mediaType === 'image' && (
-                    <img src={post.mediaUrl} alt="post media" className="fm-post-img" />
+                    <div className="fm-post-img-wrap" onClick={() => setLightbox(post.mediaUrl)}>
+                      <img src={post.mediaUrl} alt="post media" className="fm-post-img" />
+                      <div className="fm-post-img-expand">
+                        <span className="material-icons">open_in_full</span>
+                        Tap to expand
+                      </div>
+                    </div>
                   )}
                   {post.mediaUrl && post.mediaType === 'video' && (
                     <video src={post.mediaUrl} controls className="fm-post-video" />
@@ -484,8 +567,8 @@ const ForumModeration = () => {
                       <div className="fm-comments-header">
                         <h4 className="fm-comments-title">Comments ({expandedPost.comments?.length || 0})</h4>
                         <button className="fm-reply-btn" onClick={() => setReplyPost(post)}>
-                          <span className="material-icons" style={{ fontSize: 14, marginRight: 4, verticalAlign: 'middle' }}>reply</span>
-                          Reply as Admin
+                          <span className="material-icons" style={{ fontSize: 14, marginRight: 4, verticalAlign: 'middle' }}>add_comment</span>
+                          Add Comment
                         </button>
                       </div>
                       {(!expandedPost.comments || expandedPost.comments.length === 0) ? (
@@ -499,13 +582,66 @@ const ForumModeration = () => {
                               <span className="fm-time">{timeAgo(c.createdAt)}</span>
                             </div>
                             <p className="fm-comment-text">{c.text}</p>
-                            <button
-                              className="fm-delete-comment-btn"
-                              onClick={() => openDeleteModal(post._id, c._id)}
-                            >
-                              <span className="material-icons" style={{fontSize:'13px',verticalAlign:'middle',marginRight:'3px'}}>delete_outline</span>
-                              Delete
-                            </button>
+                            <div className="fm-comment-footer">
+                              <button
+                                className="fm-reply-comment-btn"
+                                onClick={() => {
+                                  setReplyComment(replyComment?.commentId === c._id ? null : { postId: post._id, commentId: c._id });
+                                  setReplyText('');
+                                }}
+                              >
+                                <span className="material-icons" style={{fontSize:'13px',verticalAlign:'middle',marginRight:'3px'}}>reply</span>
+                                Reply
+                              </button>
+                              <button
+                                className="fm-delete-comment-btn"
+                                onClick={() => openDeleteModal(post._id, c._id)}
+                              >
+                                <span className="material-icons" style={{fontSize:'13px',verticalAlign:'middle',marginRight:'3px'}}>delete_outline</span>
+                                Delete
+                              </button>
+                            </div>
+
+                            {/* Inline reply input */}
+                            {replyComment?.commentId === c._id && (
+                              <div className="fm-inline-reply">
+                                <input
+                                  className="fm-inline-reply-input"
+                                  placeholder="Write admin reply..."
+                                  value={replyText}
+                                  onChange={e => setReplyText(e.target.value)}
+                                  maxLength={500}
+                                  onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleReplyToComment(post._id, c._id)}
+                                  autoFocus
+                                />
+                                <button
+                                  className="fm-inline-reply-send"
+                                  disabled={!replyText.trim() || replyLoading}
+                                  onClick={() => handleReplyToComment(post._id, c._id)}
+                                >
+                                  {replyLoading ? '...' : <span className="material-icons" style={{fontSize:16}}>send</span>}
+                                </button>
+                                <button className="fm-inline-reply-cancel" onClick={() => { setReplyComment(null); setReplyText(''); }}>
+                                  <span className="material-icons" style={{fontSize:16}}>close</span>
+                                </button>
+                              </div>
+                            )}
+
+                            {/* Replies */}
+                            {c.replies?.length > 0 && (
+                              <div className="fm-replies">
+                                {c.replies.map(r => (
+                                  <div key={r._id} className={`fm-reply${r.isAdmin ? ' fm-reply-admin' : ''}`}>
+                                    <div className="fm-reply-author">
+                                      <strong>{r.userId?.username || 'User'}</strong>
+                                      {r.isAdmin && <span className="fm-admin-badge">Admin</span>}
+                                      <span className="fm-time">{timeAgo(r.createdAt)}</span>
+                                    </div>
+                                    <p className="fm-reply-text">{r.text}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         ))
                       )}
@@ -541,7 +677,6 @@ const ForumModeration = () => {
         visible={createVisible}
         onClose={() => setCreateVisible(false)}
         onPosted={handlePosted}
-        token={token}
       />
 
       {/* Admin reply modal */}
@@ -550,8 +685,22 @@ const ForumModeration = () => {
         post={replyPost}
         onClose={() => setReplyPost(null)}
         onCommented={handleCommented}
-        token={token}
       />
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div className="fm-lightbox-overlay" onClick={() => setLightbox(null)}>
+          <button className="fm-lightbox-close" onClick={() => setLightbox(null)}>
+            <span className="material-icons">close</span>
+          </button>
+          <img
+            src={lightbox}
+            alt="fullscreen"
+            className="fm-lightbox-img"
+            onClick={e => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 };
